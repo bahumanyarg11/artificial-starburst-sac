@@ -1,0 +1,1919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05070b">
+<title>Starburst Twin · Artificial starburst amacrine cell</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.3.2/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.3.1/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.3.1/600.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+:root{
+  --bg:#05070b; --glass:rgba(12,15,22,.72); --glass2:rgba(20,24,34,.85); --line:rgba(255,255,255,.075); --line2:rgba(255,255,255,.14);
+  --text:#e8edf5; --muted:#8892a6; --dim:#5b6476; --accent:#6fe3ff; --accent2:#a78bfa; --warm:#ffc56e;
+  --cE:#ff7a59; --cN:#ffd166; --cW:#5ee6c8; --cS:#8ea8ff; --cSoma:#f2f4f8;
+  --r:16px; --font:"Inter Variable",Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--font);overflow:hidden;font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.55) 100%)}
+.glass{background:var(--glass);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 10px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.04)}
+.hidden{display:none!important}
+
+/* brand */
+#brand{position:fixed;top:calc(16px + var(--sat));left:20px;display:flex;gap:12px;align-items:center;pointer-events:none;z-index:5}
+.logo{width:38px;height:38px;border-radius:12px;position:relative;background:radial-gradient(circle at 50% 50%,#fff3d6 0 3px,#ffc56e 4px,transparent 7px),conic-gradient(from 0deg,#6fe3ff,#a78bfa,#ff7a59,#ffd166,#6fe3ff);box-shadow:0 0 22px rgba(111,227,255,.35)}
+.logo::after{content:"";position:absolute;inset:2px;border-radius:10px;background:radial-gradient(circle,#ffe8b8 0 2.5px,transparent 3px),repeating-conic-gradient(from 0deg,rgba(5,7,11,.0) 0 6deg,rgba(5,7,11,.92) 6deg 45deg);}
+#brand h1{margin:0;font-size:17px;font-weight:650;letter-spacing:-.01em}
+#brand h1 span{color:var(--accent);font-weight:500}
+#brand p{margin:2px 0 0;font-size:11.5px;color:var(--muted);letter-spacing:.01em}
+
+/* toolbar */
+#toolbar{position:fixed;top:calc(70px + var(--sat));left:16px;display:flex;align-items:center;gap:4px;padding:5px;z-index:6;max-width:calc(100vw - 32px)}
+.ib{width:36px;height:36px;border-radius:11px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--text);transition:background .15s}
+.ib:hover{background:rgba(255,255,255,.07)}
+.ib svg{width:18px;height:18px}
+.ib.on{background:rgba(111,227,255,.14);color:var(--accent)}
+.sep{width:1px;height:22px;background:var(--line2);margin:0 4px}
+.seg{display:flex;background:rgba(255,255,255,.04);border-radius:11px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:550;color:var(--muted);cursor:pointer;white-space:nowrap;transition:all .15s}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:rgba(255,255,255,.1);color:var(--text);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.pill{border:1px solid var(--line2);background:rgba(255,255,255,.04);height:34px;padding:0 13px;border-radius:11px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:7px;transition:all .15s}
+.pill:hover{background:rgba(255,255,255,.09)}
+.pill.accent{background:linear-gradient(135deg,rgba(111,227,255,.22),rgba(167,139,250,.22));border-color:rgba(111,227,255,.35)}
+.pill.on{background:rgba(167,139,250,.22);border-color:rgba(167,139,250,.5);color:#e4dcff}
+.pill svg{width:15px;height:15px}
+#tsLabel{font-size:11.5px;color:var(--warm);padding:0 6px;min-width:46px;text-align:center}
+
+/* stats */
+#stats{position:fixed;top:calc(18px + var(--sat));right:372px;display:flex;gap:14px;padding:8px 14px;font-size:11.5px;color:var(--muted);z-index:4;border-radius:12px}
+#stats b{color:var(--text);font-weight:600}
+#stats .dot{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;display:inline-block;margin-right:6px;vertical-align:1px}
+#stats .dot.paused{background:var(--warm);box-shadow:0 0 8px var(--warm)}
+
+/* panel */
+#panel{position:fixed;top:calc(16px + var(--sat));right:16px;bottom:16px;width:340px;display:flex;flex-direction:column;z-index:8;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s}
+#panel .phead{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 10px 18px;border-bottom:1px solid var(--line)}
+#panel h2{margin:0;font-size:13px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#panel .handle{display:none}
+#pbody{overflow-y:auto;overscroll-behavior:contain;padding:6px 10px 16px;flex:1;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.12) transparent}
+body.pcollapsed #panel{transform:translateX(calc(100% + 30px));opacity:0;pointer-events:none}
+#fab{position:fixed;right:16px;top:calc(16px + var(--sat));z-index:7;display:none;height:40px;padding:0 14px;border-radius:13px;cursor:pointer;align-items:center;gap:8px;font-size:13px;font-weight:600;border:1px solid var(--line2)}
+#fab svg{width:17px;height:17px}
+body.pcollapsed #fab{display:flex}
+
+details.sec{border-bottom:1px solid var(--line);padding:2px 0}
+details.sec summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 6px;font-size:13px;font-weight:600;user-select:none}
+details.sec summary::-webkit-details-marker{display:none}
+details.sec summary .si{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.05);color:var(--accent)}
+details.sec summary .si svg{width:14px;height:14px}
+details.sec summary .chev{margin-left:auto;width:8px;height:8px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg);transition:transform .2s}
+details.sec[open] summary .chev{transform:rotate(45deg)}
+.sb{padding:2px 6px 12px;display:flex;flex-direction:column;gap:11px}
+.ctl .lr{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;gap:8px}
+.ctl label,.tg span,.sl{font-size:12px;color:#c3cad8}
+.ctl output{font-family:var(--mono);font-size:11.5px;color:var(--accent);white-space:nowrap}
+.hint{font-size:11px;color:var(--dim);line-height:1.45;margin-top:-4px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;margin:0;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--accent) 0 var(--p),rgba(255,255,255,.1) var(--p) 100%)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--accent) 0 var(--p),rgba(255,255,255,.1) var(--p) 100%)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#f4f8ff;margin-top:-6px;box-shadow:0 0 0 4px rgba(111,227,255,.18),0 2px 6px rgba(0,0,0,.5)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#f4f8ff;box-shadow:0 0 0 4px rgba(111,227,255,.18)}
+.tg{display:flex;align-items:center;justify-content:space-between;cursor:pointer;gap:10px}
+.tg input{display:none}
+.tg i{flex:none;width:36px;height:21px;border-radius:12px;background:rgba(255,255,255,.12);position:relative;transition:background .2s}
+.tg i::after{content:"";position:absolute;left:3px;top:3px;width:15px;height:15px;border-radius:50%;background:#dfe5ef;transition:transform .2s}
+.tg input:checked + i{background:var(--accent)}
+.tg input:checked + i::after{transform:translateX(15px);background:#04131a}
+.segc .seg{width:100%}
+.segc .seg button{flex:1;padding:7px 4px}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap}
+.btn{flex:1;min-width:0;border:1px solid var(--line2);background:rgba(255,255,255,.04);padding:9px 10px;border-radius:10px;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.09)}
+.btn.primary{background:linear-gradient(135deg,rgba(111,227,255,.25),rgba(167,139,250,.25));border-color:rgba(111,227,255,.4)}
+.compass{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.compass button{border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:8px;padding:6px 0;font-size:11px;font-family:var(--mono);color:var(--muted);cursor:pointer}
+.compass button.on{color:#06141a;background:var(--warm);border-color:var(--warm)}
+select{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line2);color:var(--text);border-radius:9px;padding:7px 9px;font:inherit;font-size:12px}
+.chips{display:flex;gap:6px}
+.chip{flex:1;border:1px solid var(--line2);border-radius:9px;padding:7px 0;text-align:center;font-size:12px;font-weight:650;cursor:pointer;background:rgba(255,255,255,.03);color:var(--muted);user-select:none}
+.chip.on{background:#1a1d26;color:var(--text);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.readouts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.ro{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:10px;padding:7px 8px}
+.ro small{display:block;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.ro b{font-family:var(--mono);font-size:13px;font-weight:600}
+.swrow{display:flex;gap:10px;align-items:center}
+.swrow .led{width:8px;height:8px;border-radius:50%;background:#333a46;flex:none}
+.swrow .led.on{background:#ff5d73;box-shadow:0 0 10px #ff5d73}
+.swrow .tg{flex:1}
+
+/* dock */
+#dock{position:fixed;left:16px;right:372px;bottom:calc(16px + var(--sab));height:250px;display:flex;gap:0;z-index:5;overflow:hidden;transition:right .35s cubic-bezier(.2,.8,.2,1)}
+body.pcollapsed #dock{right:16px}
+body.pcollapsed #stats{right:150px}
+.dpane{display:flex;flex-direction:column;min-width:0}
+#scopePane{flex:1;border-right:1px solid var(--line)}
+#polarPane{width:300px;flex:none}
+.dhead{display:flex;align-items:center;gap:8px;padding:9px 12px 6px;font-size:11px;color:var(--muted);flex-wrap:nowrap;overflow:hidden}
+.dhead .ttl{font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-size:10.5px;margin-right:4px;white-space:nowrap}
+.lg{display:flex;align-items:center;gap:5px;padding:3px 7px;border-radius:7px;cursor:pointer;white-space:nowrap;font-family:var(--mono);font-size:10.5px;border:1px solid transparent;user-select:none}
+.lg i{width:9px;height:3px;border-radius:2px;display:inline-block}
+.lg.off{opacity:.35}
+.lg:hover{border-color:var(--line2)}
+.dhead .sp{flex:1}
+.mini{border:1px solid var(--line2);background:transparent;border-radius:7px;font-size:10.5px;padding:3px 7px;cursor:pointer;color:var(--muted);font-family:var(--mono);white-space:nowrap}
+.mini.on{color:#06141a;background:var(--accent);border-color:var(--accent)}
+canvas.plot{flex:1;width:100%;min-height:0;display:block}
+#dsiRow{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:0 10px 10px}
+.dsi{border-radius:9px;background:rgba(255,255,255,.035);padding:5px 6px;text-align:center}
+.dsi small{display:block;font-size:9.5px;color:var(--dim);font-family:var(--mono)}
+.dsi b{font-family:var(--mono);font-size:12.5px;font-weight:600}
+.dtabs{display:none}
+
+/* labels */
+#tiplabels{position:fixed;inset:0;pointer-events:none;z-index:3}
+.tl{position:absolute;left:0;top:0;transform-origin:0 0;padding:3px 7px 3px 6px;border-radius:8px;background:rgba(8,10,16,.72);border:1px solid var(--line2);font-family:var(--mono);font-size:10.5px;white-space:nowrap;display:flex;gap:6px;align-items:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.tl i{width:6px;height:6px;border-radius:50%}
+.tl em{font-style:normal;color:var(--muted)}
+
+/* inspector */
+#inspector{position:fixed;top:calc(62px + var(--sat));right:372px;width:300px;z-index:7;padding:14px;transition:right .35s}
+body.pcollapsed #inspector{right:150px}
+#inspector .ih{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#inspector .ih h3{margin:0;font-size:18px;font-family:var(--mono);font-weight:600}
+#inspector .ih .role{font-size:11px;color:var(--muted)}
+#inspector .ih .ib{margin-left:auto;width:28px;height:28px}
+#inspector canvas{width:100%;height:90px;display:block;border-radius:10px;background:rgba(0,0,0,.25);margin:6px 0 10px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:11.5px}
+.kv span{color:var(--muted)} .kv b{font-family:var(--mono);font-weight:500;text-align:right}
+.kv .hl{color:var(--accent)}
+.big{display:flex;gap:8px;margin-bottom:4px}
+.big .ro{flex:1}
+
+/* modal */
+#modal{position:fixed;inset:0;z-index:20;background:rgba(2,3,6,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;place-items:center;padding:20px}
+#modal .mcard{width:min(980px,100%);max-height:calc(100vh - 40px);display:flex;flex-direction:column;background:var(--glass2)}
+.mhead{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.mhead h2{margin:0;font-size:16px;font-weight:650}
+.mhead #mClose{margin-left:auto}
+.mbody{overflow-y:auto;padding:16px 18px 20px}
+.egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.ecard{border:1px solid var(--line);border-radius:14px;padding:14px;background:rgba(255,255,255,.025);display:flex;flex-direction:column;gap:8px;cursor:pointer;transition:all .18s}
+.ecard:hover{border-color:rgba(111,227,255,.4);background:rgba(111,227,255,.05);transform:translateY(-1px)}
+.ecard h4{margin:0;font-size:14px;font-weight:650}
+.ecard p{margin:0;font-size:12px;color:var(--muted);line-height:1.5}
+.ecard .meta{font-family:var(--mono);font-size:10.5px;color:var(--dim);margin-top:auto}
+.prog{height:3px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;margin:6px 0 14px}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .1s}
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.rgrid.one{grid-template-columns:1fr}
+.rchart{border:1px solid var(--line);border-radius:12px;padding:10px 10px 6px;background:rgba(0,0,0,.18)}
+.rchart h5{margin:0 0 4px 4px;font-size:12px;font-weight:600;color:#c9d0dd}
+.rchart canvas{width:100%;height:260px;display:block}
+.summary{font-size:13px;line-height:1.6;color:#cfd6e2;margin:0 0 14px}
+.summary b{color:var(--text)} .summary .mono{color:var(--accent)}
+table.rt{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px}
+table.rt th,table.rt td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;font-family:var(--mono);font-weight:400}
+table.rt th{color:var(--muted);font-family:var(--font);font-weight:600;font-size:11px}
+table.rt td:first-child,table.rt th:first-child{text-align:left;font-family:var(--font)}
+.mfoot{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line);justify-content:flex-end}
+.mfoot .btn{flex:none;padding:9px 16px}
+
+/* tour */
+#tour{position:fixed;inset:0;z-index:30;pointer-events:none}
+#tour .tcard{pointer-events:auto;position:absolute;left:50%;bottom:calc(290px + var(--sab));transform:translateX(calc(-50% - 178px));width:min(460px,calc(100vw - 24px));padding:20px 22px 16px;background:rgba(14,17,25,.9)}
+#tour .step{font-family:var(--mono);font-size:10.5px;color:var(--accent);letter-spacing:.1em;text-transform:uppercase}
+#tour h3{margin:6px 0 8px;font-size:20px;font-weight:650;letter-spacing:-.015em}
+#tour p{margin:0 0 10px;font-size:13.5px;line-height:1.62;color:#cbd3e1}
+#tour p b{color:var(--warm);font-weight:600}
+#tour .tnav{display:flex;align-items:center;gap:8px;margin-top:14px}
+#tour .dots{display:flex;gap:5px;margin-right:auto}
+#tour .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.18)}
+#tour .dots i.on{background:var(--accent);width:16px;border-radius:4px}
+#tour .btn{flex:none;padding:8px 14px}
+
+#toast{position:fixed;left:50%;top:calc(76px + var(--sat));transform:translate(-50%,-10px);background:rgba(14,17,25,.92);border:1px solid var(--line2);border-radius:12px;padding:9px 14px;font-size:12.5px;z-index:25;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#loader{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:var(--bg);transition:opacity .8s}
+#loader .lc{display:flex;flex-direction:column;align-items:center;gap:16px;color:var(--muted);font-size:13px}
+#loader .ring{width:54px;height:54px;border-radius:50%;border:2px solid rgba(111,227,255,.15);border-top-color:var(--accent);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#err{position:fixed;left:16px;bottom:16px;z-index:50;max-width:80vw;background:#3a0f16;color:#ffd7dc;padding:10px 12px;border-radius:10px;font:12px var(--mono);display:none;white-space:pre-wrap}
+
+/* ---------- phone ---------- */
+@media (max-width:760px){
+  #brand{left:14px;top:calc(10px + var(--sat));gap:10px}
+  .logo{width:30px;height:30px;border-radius:10px}
+  .logo::after{border-radius:8px}
+  #brand h1{font-size:15px} #brand p{display:none}
+  #stats{display:none}
+  #toolbar{top:calc(50px + var(--sat));left:8px;right:8px;max-width:none;overflow-x:auto;scrollbar-width:none;padding:4px}
+  #toolbar::-webkit-scrollbar{display:none}
+  .ib{width:34px;height:34px;flex:none}
+  .seg button{padding:6px 8px}
+  #views button[data-v=uno]{display:none}
+  .pill .lbl{display:none}
+  .pill{padding:0 9px;height:34px;flex:none}
+  .sep{margin:0 2px}
+  #dock{left:8px;right:8px!important;bottom:calc(8px + var(--sab));height:212px;flex-direction:column}
+  .dtabs{display:flex;padding:7px 8px 0;gap:6px;align-items:center}
+  .dtabs .seg{flex:none}
+  .dtabs .dsimini{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted);padding-right:4px}
+  .dtabs .dsimini b{color:var(--warm)}
+  #scopePane,#polarPane{width:auto;flex:1;border:0;min-height:0}
+  #dock.tab-polar #scopePane{display:none}
+  #dock:not(.tab-polar) #polarPane{display:none}
+  #polarPane{flex-direction:row}
+  #polarPane canvas.plot{width:55%;flex:none}
+  #dsiRow{grid-template-columns:1fr 1fr;align-content:center;padding:8px;flex:1}
+  #polarPane .dhead{display:none}
+  .dhead{padding:6px 10px 2px;overflow-x:auto;scrollbar-width:none}
+  .dhead .ttl{display:none}
+  .lg .pin{display:none}
+  .lg{padding:3px 5px}
+  #panel{left:0;right:0;top:auto;bottom:0;width:auto;height:74vh;border-radius:22px 22px 0 0;transform:translateY(105%);padding-bottom:var(--sab);background:rgba(11,14,20,.96);z-index:12}
+  body.popen #panel{transform:translateY(0)}
+  body.pcollapsed #panel{transform:translateY(105%)}
+  #panel .handle{display:block;width:40px;height:4px;border-radius:3px;background:rgba(255,255,255,.25);margin:8px auto 0}
+  #panel .phead{padding:8px 14px 8px 18px}
+  #fab{display:flex!important;top:auto;bottom:calc(230px + var(--sab));right:12px;border-radius:16px;height:44px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+  body.popen #fab{display:none!important}
+  #inspector{left:8px;right:8px!important;width:auto;top:calc(96px + var(--sat));padding:12px}
+  #inspector canvas{height:64px}
+  #inspector{max-height:calc(100vh - 360px);overflow-y:auto}
+  #modal{padding:0;place-items:end stretch}
+  #modal .mcard{max-height:92vh;border-radius:22px 22px 0 0;width:100%}
+  .rgrid{grid-template-columns:1fr}
+  .rchart canvas{height:220px}
+  #tour .tcard{transform:translateX(-50%);bottom:calc(232px + var(--sab));padding:16px 18px 12px}
+  #tour h3{font-size:17px} #tour p{font-size:13px}
+  #toast{top:calc(96px + var(--sat))}
+  .tl{font-size:9.5px;padding:2px 5px}
+}
+@media (min-width:761px) and (max-width:1180px){
+  #stats{display:none}
+  #polarPane{width:250px}
+}
+</style>
+</head>
+<body>
+<canvas id="gl" tabindex="0"></canvas>
+<div id="vignette"></div>
+<div id="tiplabels"></div>
+
+<header id="brand">
+  <div class="logo"></div>
+  <div><h1>Starburst <span>Twin</span></h1><p>Artificial starburst amacrine cell · passive RC dendrite on 17 LDRs</p></div>
+</header>
+
+<div id="stats" class="glass mono">
+  <span><span class="dot" id="runDot"></span><b id="stT">0.00</b> s</span>
+  <span id="stStim">bar · <b>480</b> mm/s · <b>0°</b></span>
+  <span>sweep <b id="stSweep">0</b></span>
+  <span><b id="stFps">60</b> fps</span>
+</div>
+
+<nav id="toolbar" class="glass">
+  <button class="ib" id="bPlay" title="Play / pause (space)"></button>
+  <button class="ib" id="bStep" title="Step 10 ms"></button>
+  <button class="ib" id="bSlow" title="Time scale"><span class="mono" id="tsLabel">0.25×</span></button>
+  <div class="sep"></div>
+  <div class="seg" id="views">
+    <button data-v="bench" class="on">Bench</button><button data-v="top">Top</button><button data-v="tip">Tip E4</button><button data-v="uno">Uno</button>
+  </div>
+  <div class="sep"></div>
+  <button class="pill" id="bMorph" title="Morph to abstract neuron (N)"></button>
+  <button class="pill accent" id="bExp"></button>
+  <button class="ib" id="bTour" title="Guided tour"></button>
+</nav>
+
+<aside id="panel" class="glass">
+  <div class="handle"></div>
+  <div class="phead"><h2>Controls</h2><button class="ib" id="bPanelClose" title="Hide controls"></button></div>
+  <div id="pbody"></div>
+</aside>
+<button id="fab" class="glass"></button>
+
+<section id="dock" class="glass">
+  <div class="dtabs"><div class="seg" id="dockTabs"><button data-t="scope" class="on">Scope</button><button data-t="polar">Polar · DSI</button></div><div class="dsimini" id="dsiMini">DSI E4 <b>—</b></div></div>
+  <div class="dpane" id="scopePane">
+    <div class="dhead"><span class="ttl">Arduino · A0–A4</span><span id="legend" style="display:flex;gap:2px"></span><span class="sp"></span>
+      <button class="mini" id="bAdc" title="10-bit, 100 Hz quantisation">ADC</button>
+      <button class="mini" id="bWin">2 s</button>
+    </div>
+    <canvas class="plot" id="scope"></canvas>
+  </div>
+  <div class="dpane" id="polarPane">
+    <div class="dhead"><span class="ttl">Tip peaks vs direction</span><span class="sp"></span><button class="mini" id="bPolarClear" title="Clear">clear</button></div>
+    <canvas class="plot" id="polar"></canvas>
+    <div id="dsiRow"></div>
+  </div>
+</section>
+
+<div id="inspector" class="glass hidden"></div>
+<div id="modal" class="hidden"><div class="mcard glass"></div></div>
+<div id="tour" class="hidden"><div class="tcard glass"></div></div>
+<div id="toast"></div>
+<div id="loader"><div class="lc"><div class="ring"></div><div>Assembling the retina card…</div></div></div>
+<div id="err"></div>
+
+<script>
+window.addEventListener('error', e => { const el = document.getElementById('err'); if (el) { el.style.display = 'block'; el.textContent = 'Error: ' + (e.message || e); } });
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// ENGINE START
+// topology: 'chain' = 6-node straight dendrite (hardware build, default); 'tree' = 17-node starburst (4 arms x 4)
+const TOPO = (typeof globalThis.TOPO_OVERRIDE === 'string') ? globalThis.TOPO_OVERRIDE : ((typeof location !== 'undefined' && new URLSearchParams(location.search).get('topo') === 'tree') ? 'tree' : 'chain');
+const CHAIN = TOPO === 'chain';
+const ARMS = ['E', 'N', 'W', 'S'];
+const ARM_ANG = [0, Math.PI / 2, Math.PI, 1.5 * Math.PI];
+const NN = CHAIN ? 6 : 17;
+const idx = (a, k) => CHAIN ? Math.min(NN - 1, k) : 1 + 4 * a + (k - 1);
+const nodeName = i => CHAIN ? 'N' + (i + 1) : i === 0 ? 'SOMA' : ARMS[(i - 1) >> 2] + (((i - 1) & 3) + 1);
+const EDGES = [];
+if (CHAIN) for (let i = 0; i < NN - 1; i++) EDGES.push([i, i + 1]);
+else for (let a = 0; a < 4; a++) { EDGES.push([0, idx(a, 1)]); for (let k = 1; k < 4; k++) EDGES.push([idx(a, k), idx(a, k + 1)]); }
+const NE = EDGES.length;
+const TIPS = CHAIN ? [NN - 1, 0] : [idx(0, 4), idx(1, 4), idx(2, 4), idx(3, 4)];
+const TIP_ANG = CHAIN ? [0, 180] : [0, 90, 180, 270];   // preferred (outward) direction of each tip, degrees
+const armOf = i => CHAIN ? -1 : i === 0 ? -1 : (i - 1) >> 2;
+const kOf = i => CHAIN ? 0 : i === 0 ? 0 : ((i - 1) & 3) + 1;
+const SWNODE = CHAIN ? { distal: 2, soma: 0, tip: NN - 1, hyper: 2 } : { distal: 1 + 1, soma: 0, tip: 4, hyper: 2 };
+const DT = 2.5e-4;
+
+const DEFAULTS = () => ({
+  C: 1e-6, Rleak: 100e3, Rax: CHAIN ? 27e3 : 22e3, Rs: 100e3, VCC: 5.0, VREST: 0.9,
+  R10: 10e3, gamma: 0.7, tau_on: 0.020, tau_off: 0.030, idealLDR: false,
+  E_on: 200, E_off: 1, E_cover: 0.02, aperture: 5e-3, spacing: 15e-3, twist: 0,
+  prefilter: 'off', Rf1: 47e3, Rf2: 47e3, gradedRs: false,
+  sw: { distal: false, soma: false, tip: false, hyper: false }, Rshunt: 10.2e3,
+  cover: [false, false, false, false],
+});
+
+function positions(spacing = 15e-3, twistDeg = 0) {
+  const P = new Float64Array(2 * NN);
+  if (CHAIN) { for (let i = 0; i < NN; i++) P[2 * i] = (i - (NN - 1) / 2) * spacing; return P; }
+  for (let a = 0; a < 4; a++) for (let k = 1; k <= 4; k++) {
+    const r = spacing * k, ang = ARM_ANG[a] + twistDeg * Math.PI / 180 * k, i = idx(a, k);
+    P[2 * i] = r * Math.cos(ang); P[2 * i + 1] = r * Math.sin(ang);
+  }
+  return P;
+}
+
+// tolerance multipliers (kept separate so nominal edits keep the same random build)
+function unitFactors() {
+  const o = {}; for (const k of ['C', 'Rleak', 'Rs', 'R10', 'gamma', 'ton', 'toff', 'Cf', 'Rf1', 'Rf2']) o[k] = new Float64Array(NN).fill(1);
+  o.Rax = new Float64Array(NE).fill(1); return o;
+}
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function gauss(rng) { let u = 0, v = 0; while (u === 0) u = rng(); v = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function randomFactors(tol, seed) {
+  const rng = mulberry32(seed >>> 0), f = unitFactors();
+  const lin = (arr, s) => { for (let i = 0; i < arr.length; i++) arr[i] = s ? Math.min(3, Math.max(0.3, 1 + s * gauss(rng))) : 1; };
+  lin(f.C, tol.C); lin(f.Rleak, tol.R); lin(f.Rs, tol.R); lin(f.Rax, tol.R); lin(f.gamma, tol.gamma);
+  lin(f.ton, tol.tau); lin(f.toff, tol.tau); lin(f.Cf, tol.C); lin(f.Rf1, tol.R); lin(f.Rf2, tol.R);
+  for (let i = 0; i < NN; i++) f.R10[i] = tol.LDR ? Math.exp(tol.LDR * gauss(rng)) : 1;
+  return f;
+}
+
+const CF_SETS = { graded: [1e-6, 0.47e-6, 0.22e-6, 0.1e-6], reversed: [0.1e-6, 0.22e-6, 0.47e-6, 1e-6], uniform: [0.47e-6, 0.47e-6, 0.47e-6, 0.47e-6] };
+const RS_GRADED = [100e3, 68e3, 47e3, 33e3];
+
+function compile(p, f) {
+  f = f || unitFactors();
+  const c = { N: NN, VCC: p.VCC, VREST: p.VREST, E_on: p.E_on, E_off: p.E_off, E_cover: p.E_cover, aperture: p.aperture };
+  const A = () => new Float64Array(NN);
+  c.C = A(); c.Rleak = A(); c.Rs = A(); c.R10 = A(); c.gamma = A(); c.ton = A(); c.toff = A();
+  c.Cf = A(); c.Rf1 = A(); c.Rf2 = A(); c.hasPf = new Uint8Array(NN); c.covered = new Uint8Array(NN);
+  for (let i = 0; i < NN; i++) {
+    const arm = armOf(i), k = kOf(i);
+    c.C[i] = p.C * f.C[i]; c.Rleak[i] = p.Rleak * f.Rleak[i];
+    c.Rs[i] = (p.gradedRs && k > 0 ? RS_GRADED[k - 1] * p.Rs / 100e3 : p.Rs) * f.Rs[i];
+    c.R10[i] = p.R10 * f.R10[i]; c.gamma[i] = p.gamma * f.gamma[i];
+    c.ton[i] = p.idealLDR ? DT : p.tau_on * f.ton[i]; c.toff[i] = p.idealLDR ? DT : p.tau_off * f.toff[i];
+    if (p.prefilter !== 'off' && (arm === 0 || arm === 2)) { c.hasPf[i] = 1; c.Cf[i] = CF_SETS[p.prefilter][k - 1] * f.Cf[i]; }
+    c.Rf1[i] = p.Rf1 * f.Rf1[i]; c.Rf2[i] = p.Rf2 * f.Rf2[i];
+    if (arm >= 0 && p.cover[arm]) c.covered[i] = 1;
+  }
+  c.prefilter = p.prefilter !== 'off';
+  c.Gax = new Float64Array(NE); for (let e = 0; e < NE; e++) c.Gax[e] = 1 / (p.Rax * f.Rax[e]);
+  c.shunts = [];
+  if (p.sw.distal) c.shunts.push([SWNODE.distal, p.Rshunt, p.VREST]);
+  if (p.sw.soma) c.shunts.push([0, p.Rshunt, p.VREST]);
+  if (p.sw.tip) c.shunts.push([SWNODE.tip, p.Rshunt, p.VREST]);
+  if (p.sw.hyper) c.shunts.push([SWNODE.hyper, p.Rshunt, 0.0]);
+  // explicit-Euler stability: sub-divide the 0.25 ms step if any node is too stiff (never for the nominal builds)
+  let stiff = 0;
+  for (let i = 0; i < NN; i++) { let G = 1 / c.Rleak[i] + 1 / c.Rs[i] + 1 / Math.max(1, c.Rf1[i]); for (let e = 0; e < NE; e++) if (EDGES[e][0] === i || EDGES[e][1] === i) G += c.Gax[e]; for (const s of c.shunts) if (s[0] === i) G += 1 / s[1]; stiff = Math.max(stiff, G * DT / c.C[i]); if (c.hasPf[i]) stiff = Math.max(stiff, (2 / c.Rf1[i] + 1 / c.Rf2[i]) * DT / c.Cf[i]); }
+  c.nsub = Math.min(64, Math.max(1, Math.ceil(stiff / 0.8)));
+  c.P = positions(p.spacing, p.twist);
+  return c;
+}
+
+const gOfE = (E, R10, gm) => Math.pow(Math.max(E, 1e-3) / 10, gm) / R10;
+
+class Sim {
+  constructor(c) { this.V = new Float64Array(NN); this.g = new Float64Array(NN); this.Pf = new Float64Array(NN); this.I = new Float64Array(NN); this.Iax = new Float64Array(NE); this.Iin = new Float64Array(NN); this.E = new Float64Array(NN); this.setCircuit(c); this.reset(); }
+  setCircuit(c) { this.c = c; }
+  lux(light, i) { const c = this.c; return c.covered[i] ? c.E_cover : c.E_off + (c.E_on - c.E_off) * light[i]; }
+  reset(light) {
+    const c = this.c; this.t = 0;
+    for (let i = 0; i < NN; i++) { this.V[i] = c.VREST; this.Pf[i] = c.VREST; this.g[i] = gOfE(light ? this.lux(light, i) : c.E_off, c.R10[i], c.gamma[i]); }
+  }
+  step(light, dt = DT) { const n = this.c.nsub || 1; if (n === 1) this._step(light, dt); else for (let k = 0; k < n; k++) this._step(light, dt / n); }
+  _step(light, dt) {
+    const c = this.c, V = this.V, g = this.g, I = this.I, Pf = this.Pf;
+    for (let i = 0; i < NN; i++) {
+      const E = this.lux(light, i); this.E[i] = E;
+      const gt = gOfE(E, c.R10[i], c.gamma[i]);
+      const tau = gt > g[i] ? c.ton[i] : c.toff[i];
+      g[i] += (gt - g[i]) * (dt / tau);
+      I[i] = (c.VREST - V[i]) / c.Rleak[i];
+    }
+    for (let e = 0; e < NE; e++) { const a = EDGES[e][0], b = EDGES[e][1]; const ia = (V[a] - V[b]) * c.Gax[e]; this.Iax[e] = ia; I[a] -= ia; I[b] += ia; }
+    for (let i = 0; i < NN; i++) {
+      let iin;
+      if (c.prefilter && c.hasPf[i]) {
+        const inPf = (c.VCC - Pf[i]) / (c.Rf1[i] + 1 / g[i]); iin = (Pf[i] - V[i]) / c.Rf2[i];
+        Pf[i] += (inPf - iin) / c.Cf[i] * dt;
+      } else if (c.prefilter) iin = (c.VCC - V[i]) / (c.Rf1[i] + c.Rf2[i] + 1 / g[i]);
+      else iin = (c.VCC - V[i]) / (c.Rs[i] + 1 / g[i]);
+      this.Iin[i] = iin; I[i] += iin;
+    }
+    for (const [n, R, Vt] of c.shunts) I[n] += (Vt - V[n]) / R;
+    for (let i = 0; i < NN; i++) V[i] += I[i] / c.C[i] * dt;
+    this.t += dt;
+  }
+}
+
+// ---------- stimuli: fill light[i] in [0,1]
+function coverage(d, w, ap) {
+  const lo = Math.min(1, Math.max(0, (d + w / 2 + ap / 2) / ap)), hi = Math.min(1, Math.max(0, (w / 2 + ap / 2 - d) / ap));
+  return Math.min(1, Math.max(0, lo + hi - 1));
+}
+const EXTENT = 0.09;
+function barLight(P, theta, centre, w, ap, out) { const ux = Math.cos(theta), uy = Math.sin(theta); for (let i = 0; i < NN; i++) out[i] = coverage(P[2 * i] * ux + P[2 * i + 1] * uy - centre, w, ap); }
+function lineLight(P, phi, w, ap, out) { const nx = -Math.sin(phi), ny = Math.cos(phi); for (let i = 0; i < NN; i++) out[i] = coverage(nx * P[2 * i] + ny * P[2 * i + 1], w, ap); }
+function diskLight(P, x, y, r, ap, out, add) { for (let i = 0; i < NN; i++) { const d = Math.hypot(P[2 * i] - x, P[2 * i + 1] - y); const v = Math.min(1, Math.max(0, (r + ap / 2 - d) / ap)); out[i] = add ? Math.max(out[i], v) : v; } }
+
+// one full bar pass exactly as hw.tip_peaks: returns {peak, base, trace?}
+function runPass(c, opt) {
+  const { theta, v, w = 15e-3, lead = 1.0, tail = 0.6, recordNodes = null, recEvery = 4 } = opt;
+  const dur = (2 * EXTENT + 2 * w) / v;
+  const sim = new Sim(c), L = new Float64Array(NN);
+  const n0 = Math.round(lead / DT), nT = n0 + Math.ceil((dur + tail) / DT);
+  sim.reset(L);
+  const base = new Float64Array(NN), peak = new Float64Array(NN).fill(-1e9);
+  const rec = recordNodes ? recordNodes.map(() => []) : null, tt = [];
+  for (let n = 0; n < nT; n++) {
+    const t = (n - n0) * DT;
+    if (t < 0) L.fill(0); else barLight(c.P, theta, -EXTENT - w + v * t, w, c.aperture, L);
+    sim.step(L);
+    if (n === n0 - 1) base.set(sim.V);
+    for (let i = 0; i < NN; i++) if (sim.V[i] > peak[i]) peak[i] = sim.V[i];
+    if (rec && n % recEvery === 0 && t > -0.2) { tt.push(t); recordNodes.forEach((nd, j) => rec[j].push(sim.V[nd])); }
+  }
+  const pk = new Float64Array(NN); for (let i = 0; i < NN; i++) pk[i] = peak[i] - base[i];
+  return { peak: pk, base, t: tt, rec };
+}
+function runRotation(c, omega, phi0 = 95 * Math.PI / 180, w = 15e-3) {
+  const half = Math.PI / Math.abs(omega), nh = Math.max(3, Math.ceil(1.0 / half) + 2);
+  const sim = new Sim(c), L = new Float64Array(NN); sim.reset(L);
+  const n0 = Math.round(1.0 / DT), nT = n0 + Math.ceil(nh * half / DT);
+  const mx = new Float64Array(NN).fill(-1e9), mn = new Float64Array(NN).fill(1e9);
+  for (let n = 0; n < nT; n++) {
+    const t = (n - n0) * DT;
+    if (t < 0) L.fill(0); else lineLight(c.P, phi0 + omega * t, w, c.aperture, L);
+    sim.step(L);
+    if (t >= (nh - 1) * half) for (let i = 0; i < NN; i++) { mx[i] = Math.max(mx[i], sim.V[i]); mn[i] = Math.min(mn[i], sim.V[i]); }
+  }
+  const m = new Float64Array(NN); for (let i = 0; i < NN; i++) m[i] = mx[i] - mn[i]; return m;
+}
+function runSpot(c, node, on = 0.3) {
+  const sim = new Sim(c), L = new Float64Array(NN); sim.reset(L);
+  const n0 = Math.round(1.0 / DT), nT = n0 + Math.round(1.0 / DT); let base = 0, pk = -1e9;
+  for (let n = 0; n < nT; n++) {
+    const t = (n - n0) * DT; L.fill(0); if (t >= 0 && t < on) L[node] = 1;
+    sim.step(L); if (n === n0 - 1) base = sim.V[0]; pk = Math.max(pk, sim.V[0]);
+  }
+  return pk - base;
+}
+const dsi = (a, b) => (a - b) / (a + b);
+// ENGINE END
+
+// ---------- live circuit
+const P = DEFAULTS(); let factors = unitFactors(); let circuit = compile(P, factors); const sim = new Sim(circuit);
+
+// =====================================================================================
+//  Scene: Three.js digital twin
+// =====================================================================================
+const $ = s => document.querySelector(s);
+const QS = new URLSearchParams(location.search);
+const TEST = QS.has('test');
+const isPhone = matchMedia('(max-width: 760px)').matches;
+const coarse = matchMedia('(pointer: coarse)').matches;
+const LOW = isPhone || coarse;
+
+const ICON = {
+  play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.8v14.4c0 .8.9 1.3 1.6.8l11-7.2a1 1 0 0 0 0-1.6l-11-7.2C7.9 3.5 7 4 7 4.8z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>',
+  step: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5.6v12.8c0 .8.9 1.2 1.5.8l9-6.4a1 1 0 0 0 0-1.6l-9-6.4C5.9 4.4 5 4.8 5 5.6z"/><rect x="17" y="5" width="2.6" height="14" rx="1"/></svg>',
+  help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.9" r=".6" fill="currentColor"/></svg>',
+  neuron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="2.6"/><path d="M14.6 12h6M9.4 12h-6M12 9.4v-6M12 14.6v6M18 12l2-2M6 12l-2 2M12 6l2-2M12 18l-2 2"/></svg>',
+  flask: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.8 18.2A1.9 1.9 0 0 0 6.5 21h11a1.9 1.9 0 0 0 1.7-2.8L14 9V3"/><path d="M7.5 15h9"/></svg>',
+  sliders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  light: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
+  bar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="5" height="18" rx="1.5"/><path d="M17 12h4M19 10l2 2-2 2"/></svg>',
+  chip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3M12 3v3M15 3v3M9 18v3M12 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>',
+  wave: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg>',
+  dice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 12h10M4 7l3 5-3 5M20 7l-3 5 3 5"/></svg>',
+  spiral: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 12c1 0 1.6.8 1.6 1.6 0 1.4-1.3 2.4-2.8 2.4-2.1 0-3.6-1.8-3.6-4 0-2.8 2.4-4.8 5.2-4.8 3.4 0 6 2.8 6 6.2"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg>',
+};
+
+// ---------- colour map for node voltage (normalised 0 = dark rest, 1 = fully lit equilibrium)
+const CMAP_STOPS = [[0, '#0a1433'], [0.2, '#21308f'], [0.42, '#2f78ff'], [0.6, '#1fd3c6'], [0.8, '#ffd166'], [1, '#fff2d8']];
+const CMAP_LIN = CMAP_STOPS.map(([x, h]) => [x, new THREE.Color(h)]);
+function cmapInto(col, x) {
+  x = Math.min(1, Math.max(0, x));
+  for (let i = 1; i < CMAP_LIN.length; i++) if (x <= CMAP_LIN[i][0]) { const [x0, c0] = CMAP_LIN[i - 1], [x1, c1] = CMAP_LIN[i]; return col.copy(c0).lerp(c1, (x - x0) / (x1 - x0)); }
+  return col.copy(CMAP_LIN[CMAP_LIN.length - 1][1]);
+}
+function cmapCss(x) { const c = cmapInto(new THREE.Color(), x); return '#' + c.getHexString(THREE.SRGBColorSpace); }
+const GLSL_CMAP = (() => {
+  let s = 'vec3 cmap(float x){ x = clamp(x,0.,1.); vec3 c = vec3(' + CMAP_LIN[0][1].toArray().map(v => v.toFixed(4)).join(',') + ');\n';
+  for (let i = 1; i < CMAP_LIN.length; i++) { const [x0, c0] = CMAP_LIN[i - 1], [x1, c1] = CMAP_LIN[i]; s += `  c = mix(c, vec3(${c1.toArray().map(v => v.toFixed(4)).join(',')}), smoothstep(${x0.toFixed(3)}, ${x1.toFixed(3)}, x) * step(${x0.toFixed(3)}, x));\n`; }
+  return s + '  return c; }\n';
+})();
+
+// ---------- renderer
+const canvas = $('#gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: TEST });
+let prCap = Math.min(devicePixelRatio || 1, LOW ? 1.5 : 2), pr = prCap;
+renderer.setPixelRatio(pr);
+renderer.setSize(innerWidth, innerHeight, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05070b);
+scene.fog = new THREE.FogExp2(0x05070b, 0.014);
+const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 400);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.maxPolarAngle = 1.48; controls.minDistance = 2.5; controls.maxDistance = 80;
+controls.rotateSpeed = LOW ? 0.7 : 0.9; controls.zoomSpeed = 0.9;
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.22;
+
+const rt = new THREE.WebGLRenderTarget(innerWidth * pr, innerHeight * pr, { type: THREE.HalfFloatType, samples: 4 });
+const composer = new EffectComposer(renderer, rt);
+composer.setPixelRatio(pr);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.75, 0.5, 0.86);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// lights
+const hemi = new THREE.HemisphereLight(0x9cb8ff, 0x0b0d12, 0.35); scene.add(hemi);
+const key = new THREE.DirectionalLight(0xfff1e0, 1.6); key.position.set(9, 22, 12); key.castShadow = true;
+key.shadow.mapSize.set(LOW ? 1024 : 2048, LOW ? 1024 : 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+Object.assign(key.shadow.camera, { left: -22, right: 22, top: 16, bottom: -16, near: 4, far: 60 }); scene.add(key);
+const rim = new THREE.DirectionalLight(0x6f9bff, 0.9); rim.position.set(-14, 9, -16); scene.add(rim);
+const warmFill = new THREE.PointLight(0xffb070, 0, 18, 1.6); warmFill.position.set(0, 4, 0); scene.add(warmFill);
+
+// ---------- geometry constants (1 world unit = 10 mm)
+const S = 100, CARD = 16.4, HALF = CARD / 2, CARD_Y = 0.42, CARD_T = 0.16, CT = CARD_Y + CARD_T, NEURON_Y = CT + 1.25, BEAM_H = 10;
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const nodeW = Array.from({ length: NN }, () => new THREE.Vector3());
+function updateNodeWorld(Pm) { for (let i = 0; i < NN; i++) nodeW[i].set(Pm[2 * i] * S, CT, -Pm[2 * i + 1] * S); }
+
+function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
+function canvasTex(c, srgb = true, aniso = 8) { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(aniso, renderer.capabilities.getMaxAnisotropy()); return t; }
+const FONT = '"Inter Variable", Inter, system-ui, sans-serif', MONO = '"JetBrains Mono", ui-monospace, monospace';
+
+// ---------- textures
+function cdsTexture() {
+  const [c, x] = mkCanvas(256, 256);
+  x.fillStyle = '#ebe4d6'; x.beginPath(); x.arc(128, 128, 128, 0, 7); x.fill();
+  x.save(); x.beginPath(); x.arc(128, 128, 106, 0, 7); x.clip();
+  const g = x.createLinearGradient(0, 0, 256, 256); g.addColorStop(0, '#d9dde2'); g.addColorStop(.5, '#a9afb7'); g.addColorStop(1, '#d4d8dd');
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  x.lineJoin = 'round'; x.lineCap = 'round';
+  const path = () => { x.beginPath(); const rows = 7, y0 = 46, dy = 27.3; x.moveTo(26, y0); for (let r = 0; r < rows; r++) { const y = y0 + r * dy, right = r % 2 === 0; x.lineTo(right ? 214 : 42, y); if (r < rows - 1) x.arc(right ? 214 : 42, y + dy / 2, dy / 2, -Math.PI / 2, Math.PI / 2, !right); } };
+  path(); x.strokeStyle = '#7a2e10'; x.lineWidth = 15; x.stroke();
+  path(); x.strokeStyle = '#c8561d'; x.lineWidth = 11; x.stroke();
+  path(); x.strokeStyle = 'rgba(255,170,110,.55)'; x.lineWidth = 3; x.stroke();
+  x.restore();
+  const rg = x.createRadialGradient(128, 128, 90, 128, 128, 128); rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(60,40,20,.35)');
+  x.fillStyle = rg; x.beginPath(); x.arc(128, 128, 128, 0, 7); x.fill();
+  return canvasTex(c);
+}
+const BAND = { black: '#141414', brown: '#6a3a1d', red: '#c0262b', orange: '#e2731d', yellow: '#e6c42e', gold: '#c9a447', violet: '#7b46b5', blue: '#2b5fc2', grey: '#8a8a8a' };
+function resistorTexture(body, bands) {
+  const [c, x] = mkCanvas(64, 256);
+  x.fillStyle = body; x.fillRect(0, 0, 64, 256);
+  const pos = [0.22, 0.33, 0.44, 0.55, 0.8];
+  bands.forEach((b, i) => { const p = i === bands.length - 1 ? pos[4] : pos[i]; x.fillStyle = BAND[b]; x.fillRect(0, (1 - p) * 256 - 9, 64, 18); });
+  const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, 'rgba(0,0,0,.35)'); g.addColorStop(.12, 'rgba(0,0,0,0)'); g.addColorStop(.88, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.35)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 256);
+  return canvasTex(c);
+}
+function capTexture() {
+  const [c, x] = mkCanvas(256, 192);
+  const g = x.createLinearGradient(0, 0, 0, 192); g.addColorStop(0, '#c4313a'); g.addColorStop(1, '#8f1b23');
+  x.fillStyle = g; x.fillRect(0, 0, 256, 192);
+  x.fillStyle = 'rgba(255,255,255,.92)'; x.textAlign = 'center'; x.font = `700 44px ${MONO}`; x.fillText('1µ', 128, 96);
+  x.font = `500 24px ${MONO}`; x.fillText('63V MKS', 128, 132);
+  return canvasTex(c);
+}
+function glowTexture() {
+  const [c, x] = mkCanvas(128, 128);
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.55)'); g.addColorStop(.6, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128); return canvasTex(c, false);
+}
+const CARD_TEX_SIZE = LOW ? 1536 : 2048;
+const [cardCanvas, cardCtx] = mkCanvas(CARD_TEX_SIZE, CARD_TEX_SIZE);
+const cardTex = canvasTex(cardCanvas);
+function drawCardTexture(Pm) {
+  const x = cardCtx, s = CARD_TEX_SIZE, k = s / CARD;
+  const px = (wx) => (wx + HALF) * k, pz = (wz) => (wz + HALF) * k;
+  x.fillStyle = '#0d1015'; x.fillRect(0, 0, s, s);
+  // fine fibre noise
+  const rnd = mulberry32(7);
+  for (let i = 0; i < 9000; i++) { x.fillStyle = `rgba(255,255,255,${0.012 + rnd() * 0.02})`; x.fillRect(rnd() * s, rnd() * s, 1 + rnd() * 2, 1); }
+  // concentric guides
+  x.strokeStyle = 'rgba(120,150,190,.07)'; x.lineWidth = 2;
+  for (let r = 1; r <= 4; r++) { x.beginPath(); x.arc(s / 2, s / 2, r * 1.5 * k, 0, 7); x.stroke(); }
+  x.setLineDash([8, 10]); x.beginPath(); x.moveTo(s / 2, 0.06 * s); x.lineTo(s / 2, 0.94 * s); x.moveTo(0.06 * s, s / 2); x.lineTo(0.94 * s, s / 2); x.stroke(); x.setLineDash([]);
+  // outline + corner marks + mounting holes
+  x.strokeStyle = 'rgba(210,220,235,.35)'; x.lineWidth = 3; x.strokeRect(0.025 * s, 0.025 * s, 0.95 * s, 0.95 * s);
+  for (const [cx, cy] of [[0.06, 0.06], [0.94, 0.06], [0.06, 0.94], [0.94, 0.94]]) {
+    x.fillStyle = '#b8954d'; x.beginPath(); x.arc(cx * s, cy * s, 0.022 * s, 0, 7); x.fill();
+    x.fillStyle = '#07090c'; x.beginPath(); x.arc(cx * s, cy * s, 0.012 * s, 0, 7); x.fill();
+  }
+  // copper traces under the axial resistors
+  for (const [a, b] of EDGES) {
+    const ax = px(Pm[2 * a] * S), az = pz(-Pm[2 * a + 1] * S), bx = px(Pm[2 * b] * S), bz = pz(-Pm[2 * b + 1] * S);
+    x.strokeStyle = 'rgba(184,140,70,.55)'; x.lineWidth = 0.13 * k; x.lineCap = 'round'; x.beginPath(); x.moveTo(ax, az); x.lineTo(bx, bz); x.stroke();
+  }
+  // pads + labels
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (let i = 0; i < NN; i++) {
+    const cx = px(Pm[2 * i] * S), cz = pz(-Pm[2 * i + 1] * S);
+    x.fillStyle = '#c9a457'; x.beginPath(); x.arc(cx, cz, 0.36 * k, 0, 7); x.fill();
+    x.fillStyle = '#12161c'; x.beginPath(); x.arc(cx, cz, 0.3 * k, 0, 7); x.fill();
+    x.fillStyle = 'rgba(214,222,236,.78)'; x.font = `600 ${Math.round(0.34 * k)}px ${MONO}`;
+    const off = i === 0 ? 1.5 : 1.42;
+    x.fillText(nodeName(i), px(nodeW[i].x - nodeNrm[i].x * off), pz(nodeW[i].z - nodeNrm[i].z * off));
+  }
+  // compass and title
+  x.fillStyle = 'rgba(255,197,110,.9)'; x.font = `700 ${Math.round(0.5 * k)}px ${FONT}`; x.fillText('N', s / 2, 0.075 * s);
+  x.beginPath(); x.moveTo(s / 2, 0.095 * s); x.lineTo(s / 2 - 0.012 * s, 0.118 * s); x.lineTo(s / 2 + 0.012 * s, 0.118 * s); x.fill();
+  x.textAlign = 'left'; x.fillStyle = 'rgba(214,222,236,.55)'; x.font = `600 ${Math.round(0.3 * k)}px ${MONO}`;
+  x.fillText(CHAIN ? 'SAC-6 · CHAIN CARD · REV C' : 'SAC-17 · RETINA CARD · REV B', 0.06 * s + 0.04 * s, 0.94 * s);
+  x.textAlign = 'right'; x.fillText(CHAIN ? '15 mm PITCH · GL5528 ×6 · 27 kΩ AXIAL' : '15 mm PITCH · GL5528 ×17', 0.94 * s - 0.04 * s, 0.94 * s);
+  x.textAlign = 'left'; x.fillStyle = 'rgba(111,227,255,.5)'; x.font = `600 ${Math.round(0.26 * k)}px ${MONO}`;
+  x.fillText('ARTIFICIAL STARBURST AMACRINE CELL', 0.1 * s, 0.065 * s);
+  // scale bar
+  x.strokeStyle = 'rgba(214,222,236,.6)'; x.lineWidth = 3; const sx = 0.76 * s, sy = 0.06 * s;
+  x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + 1.5 * k, sy); x.moveTo(sx, sy - 8); x.lineTo(sx, sy + 8); x.moveTo(sx + 1.5 * k, sy - 8); x.lineTo(sx + 1.5 * k, sy + 8); x.stroke();
+  x.textAlign = 'center'; x.fillStyle = 'rgba(214,222,236,.6)'; x.fillText('15 mm', sx + 0.75 * k, sy + 0.32 * k);
+  cardTex.needsUpdate = true;
+}
+function unoTexture() {
+  const [c, x] = mkCanvas(1024, 800);
+  const g = x.createLinearGradient(0, 0, 1024, 800); g.addColorStop(0, '#0a7f8c'); g.addColorStop(1, '#086470');
+  x.fillStyle = g; x.fillRect(0, 0, 1024, 800);
+  const rnd = mulberry32(3); x.strokeStyle = 'rgba(120,230,240,.16)'; x.lineWidth = 3;
+  for (let i = 0; i < 70; i++) { let px = rnd() * 1024, py = rnd() * 800; x.beginPath(); x.moveTo(px, py); for (let j = 0; j < 3; j++) { if (rnd() < .5) px += (rnd() - .5) * 300; else py += (rnd() - .5) * 240; x.lineTo(px, py); } x.stroke(); }
+  for (let i = 0; i < 80; i++) { x.fillStyle = 'rgba(200,200,190,.5)'; x.beginPath(); x.arc(rnd() * 1024, rnd() * 800, 4, 0, 7); x.fill(); }
+  x.fillStyle = 'rgba(255,255,255,.92)'; x.font = `800 110px ${FONT}`; x.textAlign = 'center'; x.fillText('UNO', 640, 360);
+  x.font = `600 30px ${MONO}`; x.fillText('ANALOG IN', 770, 690); x.fillText('DIGITAL (PWM ~)', 560, 125); x.fillText('POWER', 380, 690);
+  x.font = `600 22px ${MONO}`; ['A0', 'A1', 'A2', 'A3', 'A4', 'A5'].forEach((s, i) => x.fillText(s, 667 + i * 37.9, 740));
+  x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 4; x.strokeRect(500, 250, 300, 160);
+  return canvasTex(c);
+}
+function breadboardTexture() {
+  const [c, x] = mkCanvas(1024, 680);
+  x.fillStyle = '#ece9e1'; x.fillRect(0, 0, 1024, 680);
+  const hole = (px, py) => { x.fillStyle = '#3c3c3c'; x.fillRect(px - 5, py - 5, 10, 10); x.fillStyle = '#1a1a1a'; x.fillRect(px - 3, py - 3, 6, 6); };
+  for (let col = 0; col < 30; col++) { for (let r = 0; r < 5; r++) { hole(60 + col * 31, 140 + r * 31); hole(60 + col * 31, 400 + r * 31); } }
+  for (let col = 0; col < 25; col++) { if (col % 5 === 4) continue; for (const yy of [40, 70, 610, 640]) hole(80 + col * 36, yy); }
+  x.fillStyle = '#d6d2c7'; x.fillRect(0, 318, 1024, 44);
+  x.strokeStyle = '#d6343a'; x.lineWidth = 4; x.beginPath(); x.moveTo(60, 20); x.lineTo(960, 20); x.moveTo(60, 595); x.lineTo(960, 595); x.stroke();
+  x.strokeStyle = '#2a59c8'; x.beginPath(); x.moveTo(60, 90); x.lineTo(960, 90); x.moveTo(60, 660); x.lineTo(960, 660); x.stroke();
+  x.fillStyle = '#6a6a6a'; x.font = `600 22px ${MONO}`; x.textAlign = 'center';
+  ['S1 DISTAL', 'S2 SOMA', 'S3 TIP', 'S4 HYPER'].forEach((s, i) => x.fillText(s, 230 + i * 190, 575));
+  return canvasTex(c);
+}
+
+// ---------- materials
+const cdsTex = cdsTexture(), glowTex = glowTexture();
+const M = {
+  bench: new THREE.MeshStandardMaterial({ color: 0x080a0e, roughness: 0.5, metalness: 0.15 }),
+  cardTop: new THREE.MeshStandardMaterial({ map: cardTex, roughness: 0.82, metalness: 0.05 }),
+  cardSide: new THREE.MeshStandardMaterial({ color: 0x0a0c10, roughness: 0.6 }),
+  brass: new THREE.MeshStandardMaterial({ color: 0xc8a25a, roughness: 0.28, metalness: 1 }),
+  ldrBody: new THREE.MeshPhysicalMaterial({ color: 0xd8cdb8, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.12 }),
+  ldrTop: new THREE.MeshPhysicalMaterial({ map: cdsTex, roughness: 0.3, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05 }),
+  lead: new THREE.MeshStandardMaterial({ color: 0xd2d6dc, roughness: 0.25, metalness: 1 }),
+  r100k: new THREE.MeshStandardMaterial({ map: resistorTexture('#d7c094', ['brown', 'black', 'yellow', 'gold']), roughness: 0.48, metalness: 0.0 }),
+  r22k: new THREE.MeshStandardMaterial({ map: resistorTexture('#4f86c6', ['red', 'red', 'orange', 'gold']), roughness: 0.38, metalness: 0.05 }),
+  r10k: new THREE.MeshStandardMaterial({ map: resistorTexture('#d7c094', ['brown', 'black', 'orange', 'gold']), roughness: 0.48 }),
+  cap: new THREE.MeshPhysicalMaterial({ map: capTexture(), roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.2 }),
+  blackPlastic: new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: 0.55, metalness: 0.1 }),
+  chip: new THREE.MeshStandardMaterial({ color: 0x17181b, roughness: 0.7 }),
+  steel: new THREE.MeshStandardMaterial({ color: 0xaeb3ba, roughness: 0.38, metalness: 1 }),
+  uno: new THREE.MeshStandardMaterial({ map: unoTexture(), roughness: 0.55, metalness: 0.1 }),
+  unoSide: new THREE.MeshStandardMaterial({ color: 0x075a64, roughness: 0.6 }),
+  bb: new THREE.MeshStandardMaterial({ map: breadboardTexture(), roughness: 0.7 }),
+  bbSide: new THREE.MeshStandardMaterial({ color: 0xe4e0d6, roughness: 0.75 }),
+};
+const additive = (o = {}) => Object.assign({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }, o);
+
+// ---------- bench + grid
+const bench = new THREE.Mesh(new THREE.CircleGeometry(90, 96).rotateX(-Math.PI / 2), M.bench); bench.receiveShadow = true; scene.add(bench);
+const gridMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false,
+  uniforms: { uTime: { value: 0 } },
+  vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+  fragmentShader: `varying vec3 vW; uniform float uTime;
+    float gl(vec2 p, float s, float wdt){ vec2 g = abs(fract(p/s - .5) - .5) * s; vec2 fw = fwidth(p); vec2 l = 1. - smoothstep(vec2(0.), fw*wdt, g); return max(l.x, l.y); }
+    void main(){ float r = length(vW.xz); float fade = exp(-r*r/900.) ;
+      float a = gl(vW.xz, 1., 1.0)*0.035 + gl(vW.xz, 5., 1.4)*0.075;
+      float ring = smoothstep(0.06, 0., abs(fract(r/6. - uTime*0.05) - .5)*6.) * 0.05 * smoothstep(9., 13., r);
+      gl_FragColor = vec4(vec3(.42,.78,1.), (a + ring) * fade); }`,
+});
+const grid = new THREE.Mesh(new THREE.PlaneGeometry(160, 160).rotateX(-Math.PI / 2), gridMat); grid.position.y = 0.002; scene.add(grid);
+
+// ---------- retina card
+const hwGroup = new THREE.Group(); scene.add(hwGroup);         // everything that squashes in neuron view
+const card = new THREE.Group(); scene.add(card);
+const cardBody = new THREE.Mesh(new RoundedBoxGeometry(CARD, CARD_T, CARD, 3, 0.12), M.cardSide); cardBody.position.y = CARD_Y + CARD_T / 2; cardBody.castShadow = true; cardBody.receiveShadow = true; card.add(cardBody);
+const cardTopMesh = new THREE.Mesh(new THREE.PlaneGeometry(CARD - 0.12, CARD - 0.12).rotateX(-Math.PI / 2), M.cardTop); cardTopMesh.position.y = CT + 0.002; cardTopMesh.receiveShadow = true; card.add(cardTopMesh);
+{ const sg = new THREE.CylinderGeometry(0.22, 0.22, CARD_Y, 6); for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const m = new THREE.Mesh(sg, M.brass); m.position.set(sx * CARD * 0.44, CARD_Y / 2, sz * CARD * 0.44); m.castShadow = true; card.add(m); } }
+
+// ---------- component geometries
+function resistorBodyGeo(len = 0.6, r = 0.118) {
+  const pts = [], n = 28;
+  for (let j = 0; j <= n; j++) { const t = j / n, e = Math.min(t, 1 - t); const bump = Math.exp(-(((t - 0.14) / 0.1) ** 2)) + Math.exp(-(((t - 0.86) / 0.1) ** 2)); pts.push(new THREE.Vector2(r * Math.min(1, Math.sqrt(e / 0.05)) * (0.84 + 0.16 * bump), (t - 0.5) * len)); }
+  return new THREE.LatheGeometry(pts, 20).rotateZ(-Math.PI / 2);
+}
+function tube(points, r = 0.022, seg = 14) { return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), seg, r, 6); }
+function leadsLying(half = 0.29, foot = 0.44, h = 0.26) {
+  const one = s => tube([V3(s * (half - 0.03), 0, 0), V3(s * (foot - 0.07), 0, 0), V3(s * foot, -0.07, 0), V3(s * foot, -0.16, 0), V3(s * foot, -h - 0.02, 0)]);
+  return mergeGeometries([one(1), one(-1)]);
+}
+function leadsStanding() {
+  return mergeGeometries([tube([V3(0, -0.28, 0), V3(0, -0.4, 0), V3(0, -0.52, 0)], 0.022, 4),
+    tube([V3(0, 0.28, 0), V3(0, 0.4, 0), V3(0.08, 0.47, 0), V3(0.2, 0.42, 0), V3(0.25, 0.25, 0), V3(0.25, -0.1, 0), V3(0.25, -0.52, 0)], 0.022, 22)]);
+}
+const G = {
+  rBody: resistorBodyGeo(), rBodyV: resistorBodyGeo().rotateZ(Math.PI / 2),
+  leadsL: leadsLying(), leadsS: leadsStanding(),
+  ldrBody: new THREE.CylinderGeometry(0.265, 0.265, 0.15, 40, 1),
+  ldrTop: new THREE.CircleGeometry(0.255, 40).rotateX(-Math.PI / 2),
+  cap: new RoundedBoxGeometry(0.72, 0.58, 0.34, 2, 0.06),
+  disc: new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2),
+  ring: new THREE.RingGeometry(0.31, 0.4, 48).rotateX(-Math.PI / 2),
+  plane: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+  trace: new THREE.BoxGeometry(1, 0.012, 0.075),
+};
+function inst(geo, mat, n, parent = hwGroup, shadow = true) { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = shadow; m.receiveShadow = shadow; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); parent.add(m); return m; }
+const I = {
+  ldrBody: inst(G.ldrBody, M.ldrBody, NN),
+  ldrTop: inst(G.ldrTop, M.ldrTop, NN),
+  rax: inst(G.rBody, M.r22k, NE), raxLeads: inst(G.leadsL, M.lead, NE),
+  rs: inst(G.rBody, M.r100k, NN), rsLeads: inst(G.leadsL, M.lead, NN),
+  rl: inst(G.rBodyV, M.r100k, NN), rlLeads: inst(G.leadsS, M.lead, NN),
+  cap: inst(G.cap, M.cap, NN),
+};
+const ldrGlowMat = new THREE.MeshBasicMaterial(additive({ map: glowTex, color: 0xffffff }));
+const haloMat = new THREE.MeshBasicMaterial(additive({ color: 0xffffff, opacity: 1 }));
+const glowMat = new THREE.MeshBasicMaterial(additive({ map: glowTex, color: 0xffffff }));
+const traceMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+const FX = {
+  ldrGlow: inst(G.disc, ldrGlowMat, NN, scene, false),
+  halo: inst(G.ring, haloMat, NN, scene, false),
+  glow: inst(G.disc, glowMat, NN, scene, false),
+  trace: inst(G.trace, traceMat, NE, scene, false),
+};
+for (const k in FX) { FX[k].instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(FX[k].count * 3), 3); FX[k].instanceColor.setUsage(THREE.DynamicDrawUsage); FX[k].renderOrder = 2; }
+FX.trace.renderOrder = 1;
+
+// pick targets
+const pickMat = new THREE.MeshBasicMaterial({ visible: false });
+const pick = new THREE.InstancedMesh(new THREE.SphereGeometry(0.55, 10, 8), pickMat, NN); scene.add(pick);
+const selRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.025, 8, 64).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6fe3ff, toneMapped: false, transparent: true })); selRing.visible = false; scene.add(selRing);
+// shunt markers
+const shuntMat = new THREE.MeshBasicMaterial(additive({ color: 0xff4d6d }));
+const shuntRings = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.58, 48).rotateX(-Math.PI / 2), shuntMat.clone()); m.visible = false; scene.add(m); return m; });
+
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3(), _c = new THREE.Color();
+const X = V3(1, 0, 0), UP = V3(0, 1, 0);
+const nodeT = Array.from({ length: NN }, () => new THREE.Vector3()), nodeNrm = Array.from({ length: NN }, () => new THREE.Vector3());
+function setI(mesh, i, pos, dir, scale = 1) { _q.setFromUnitVectors(X, dir); _s.setScalar(1); if (typeof scale === 'number') _s.setScalar(scale); else _s.copy(scale); _m.compose(pos, _q, _s); mesh.setMatrixAt(i, _m); }
+function layoutHardware() {
+  updateNodeWorld(circuit.P);
+  for (let i = 0; i < NN; i++) {
+    if (CHAIN) nodeT[i].set(1, 0, 0);
+    else if (i === 0) nodeT[0].set(Math.SQRT1_2, 0, -Math.SQRT1_2);
+    else { const k = ((i - 1) & 3) + 1, prev = k === 1 ? 0 : i - 1; nodeT[i].subVectors(nodeW[i], nodeW[prev]).normalize(); }
+    nodeNrm[i].set(nodeT[i].z, 0, -nodeT[i].x);
+    const p = nodeW[i], t = nodeT[i], n = nodeNrm[i];
+    setI(I.ldrBody, i, _p.copy(p).setY(CT + 0.11), t);
+    setI(I.ldrTop, i, _p.copy(p).setY(CT + 0.186), t);
+    setI(I.cap, i, _p.copy(p).addScaledVector(n, 0.8).addScaledVector(t, 0.18).setY(CT + 0.31), t);
+    setI(I.rs, i, _p.copy(p).addScaledVector(n, -0.8).setY(CT + 0.26), t);
+    setI(I.rsLeads, i, _p, t);
+    setI(I.rl, i, _p.copy(p).addScaledVector(n, 0.78).addScaledVector(t, -0.5).setY(CT + 0.52), t);
+    setI(I.rlLeads, i, _p, t);
+    setI(FX.ldrGlow, i, _p.copy(p).setY(CT + 0.2), X, 0.42);
+    setI(FX.halo, i, _p.copy(p).setY(CT + 0.012), X, 1);
+    setI(FX.glow, i, _p.copy(p).setY(CT + 0.01), X, 1.15);
+    setI(pick, i, _p.copy(p).setY(CT + 0.3), X, 1);
+  }
+  for (let e = 0; e < NE; e++) {
+    const [a, b] = EDGES[e], d = new THREE.Vector3().subVectors(nodeW[b], nodeW[a]), L = d.length(); d.normalize();
+    const mid = new THREE.Vector3().addVectors(nodeW[a], nodeW[b]).multiplyScalar(0.5);
+    setI(I.rax, e, _p.copy(mid).setY(CT + 0.26), d); setI(I.raxLeads, e, _p, d);
+    setI(FX.trace, e, _p.copy(mid).setY(CT + 0.008), d, V3(Math.max(0.1, L - 0.56), 1, 1));
+  }
+  for (const k in I) I[k].instanceMatrix.needsUpdate = true;
+  for (const k in FX) FX[k].instanceMatrix.needsUpdate = true;
+  pick.instanceMatrix.needsUpdate = true; pick.computeBoundingSphere();
+  for (const k in I) I[k].computeBoundingSphere();
+  for (const k in FX) FX[k].computeBoundingSphere();
+}
+
+// ---------- Arduino Uno + CD4066 board
+const UNO_POS = V3(5.2, 0, -14.2), BB_POS = V3(-7.4, 0, -14.0);
+const uno = new THREE.Group(); uno.position.copy(UNO_POS); scene.add(uno);
+const UNO_TOP = 0.58;
+function box(w, h, d, mat, x, y, z, parent, r = 0.04) { const m = new THREE.Mesh(r ? new RoundedBoxGeometry(w, h, d, 2, r) : new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; }
+{
+  box(6.86, 0.16, 5.34, M.unoSide, 0, UNO_TOP - 0.08, 0, uno, 0.06);
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 5.28).rotateX(-Math.PI / 2), M.uno); top.position.y = UNO_TOP + 0.001; top.receiveShadow = true; uno.add(top);
+  const sg = new THREE.CylinderGeometry(0.14, 0.14, UNO_TOP - 0.16, 6); for (const [sx, sz] of [[-3, -2.2], [3, -2.2], [-3, 2.2], [3, 2.2]]) { const m = new THREE.Mesh(sg, M.brass); m.position.set(sx, (UNO_TOP - 0.16) / 2, sz); uno.add(m); }
+  box(2.2, 0.82, 0.26, M.blackPlastic, -0.5, UNO_TOP + 0.41, -2.42, uno, 0.02); box(2.6, 0.82, 0.26, M.blackPlastic, 1.95, UNO_TOP + 0.41, -2.42, uno, 0.02);
+  box(2.0, 0.82, 0.26, M.blackPlastic, -0.6, UNO_TOP + 0.41, 2.42, uno, 0.02); box(1.56, 0.82, 0.26, M.blackPlastic, 1.67, UNO_TOP + 0.41, 2.42, uno, 0.02);
+  box(3.5, 0.36, 0.92, M.chip, 1.2, UNO_TOP + 0.3, 1.0, uno, 0.03);
+  const pinG = new THREE.BoxGeometry(0.06, 0.2, 0.12), pins = new THREE.InstancedMesh(pinG, M.steel, 28); let k = 0;
+  for (let i = 0; i < 14; i++) for (const sz of [-1, 1]) { _m.makeTranslation(1.2 - 1.65 + i * 0.254, UNO_TOP + 0.12, 1.0 + sz * 0.52); pins.setMatrixAt(k++, _m); } uno.add(pins);
+  box(1.6, 1.08, 1.2, M.steel, -3.05, UNO_TOP + 0.54, -1.35, uno, 0.05);
+  box(1.4, 1.1, 0.9, M.blackPlastic, -3.0, UNO_TOP + 0.55, 1.75, uno, 0.06);
+  box(0.42, 0.16, 0.18, M.steel, -1.2, UNO_TOP + 0.08, -0.4, uno, 0.04);
+  box(0.32, 0.2, 0.32, M.blackPlastic, -2.75, UNO_TOP + 0.1, 0.0, uno, 0.04);
+}
+const unoLed = {};
+for (const [nm, col, x, z] of [['on', 0x3cff7a, 2.3, -0.9], ['tx', 0xffb03b, 0.0, -1.2], ['l', 0xffb03b, 0.0, -1.55]]) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.1), new THREE.MeshBasicMaterial({ color: col, toneMapped: false })); m.position.set(x, UNO_TOP + 0.04, z); uno.add(m); unoLed[nm] = m;
+}
+const pinA = i => V3(UNO_POS.x + 1.03 + i * 0.254, UNO_TOP + 0.83, UNO_POS.z + 2.42);
+
+const bb = new THREE.Group(); bb.position.copy(BB_POS); scene.add(bb);
+const BB_TOP = 0.9;
+box(8.2, BB_TOP, 5.45, M.bbSide, 0, BB_TOP / 2, 0, bb, 0.08);
+{ const t = new THREE.Mesh(new THREE.PlaneGeometry(8.1, 5.36).rotateX(-Math.PI / 2), M.bb); t.position.y = BB_TOP + 0.001; t.receiveShadow = true; bb.add(t); }
+box(1.95, 0.34, 0.74, M.chip, 0, BB_TOP + 0.24, 0, bb, 0.03);
+{ const pins = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.24, 0.1), M.steel, 14); let k = 0; for (let i = 0; i < 7; i++) for (const sz of [-1, 1]) { _m.makeTranslation(-0.76 + i * 0.254, BB_TOP + 0.1, sz * 0.43); pins.setMatrixAt(k++, _m); } bb.add(pins); }
+{ const [c, x] = mkCanvas(256, 96); x.fillStyle = '#17181b'; x.fillRect(0, 0, 256, 96); x.fillStyle = 'rgba(230,230,230,.85)'; x.font = `600 30px ${MONO}`; x.textAlign = 'center'; x.fillText('CD4066BE', 128, 58);
+  const lbl = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.6).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: canvasTex(c), roughness: .7 })); lbl.position.set(0, BB_TOP + 0.415, 0); bb.add(lbl); }
+const swLeds = [];
+for (let i = 0; i < 4; i++) {
+  const g = new THREE.Group(); g.position.set(-2.7 + i * 1.85, BB_TOP, 1.6); bb.add(g);
+  const mat = new THREE.MeshPhysicalMaterial({ color: 0x5a1820, emissive: 0xff2d55, emissiveIntensity: 0, roughness: 0.2, transmission: 0.2, transparent: true, opacity: 0.95 });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.25, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat); dome.position.y = 0.42; g.add(dome);
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.27, 0.42, 24), mat); cyl.position.y = 0.21; g.add(cyl);
+  const r = new THREE.Mesh(G.rBody, M.r10k); r.position.set(0.0, 0.26, -0.75); r.rotation.y = Math.PI / 2; r.castShadow = true; g.add(r);
+  swLeds.push(mat);
+}
+
+// ---------- wires (Uno taps + switch lines)
+const wireMats = [];
+function wireMaterial(color) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(color) }, uLevel: { value: 0.3 }, uTime: { value: 0 }, uFlow: { value: 1 } },
+    vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv = uv; vN = normalize(normalMatrix*normal); vec4 mv = modelViewMatrix*vec4(position,1.); vV = -mv.xyz; gl_Position = projectionMatrix*mv; }',
+    fragmentShader: `uniform vec3 uColor; uniform float uLevel; uniform float uTime; uniform float uFlow; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+      void main(){ vec3 n = normalize(vN), v = normalize(vV); float diff = .35 + .65*max(dot(n, normalize(vec3(.3,1.,.4))),0.); float fr = pow(1.-abs(dot(n,v)), 2.);
+        float pulse = pow(.5+.5*sin((vUv.x*40. - uTime*3.*uFlow)), 8.) * uLevel;
+        vec3 c = uColor*(.2*diff + .3*fr) + uColor*(uLevel*.75 + pulse*1.6);
+        gl_FragColor = vec4(c, 1.); }`,
+  });
+  wireMats.push(m); return m;
+}
+const CH_COL = ['#ff7a59', '#ffd166', '#5ee6c8', '#8ea8ff', '#f2f4f8', '#c792ff'];
+const CH = CHAIN ? Array.from({ length: NN }, (_, i) => ({ node: i, name: nodeName(i), pin: 'A' + i, color: ['#f2f4f8', '#8ea8ff', '#5ee6c8', '#c792ff', '#ffd166', '#ff7a59'][i] }))
+  : [{ node: idx(0, 4), name: 'E4', pin: 'A0', color: '#ff7a59' }, { node: idx(1, 4), name: 'N4', pin: 'A1', color: '#ffd166' }, { node: idx(2, 4), name: 'W4', pin: 'A2', color: '#5ee6c8' }, { node: idx(3, 4), name: 'S4', pin: 'A3', color: '#8ea8ff' }, { node: 0, name: 'SOMA', pin: 'A4', color: '#f2f4f8' }];
+const NCH = CH.length;
+const tipColor = a => (CH.find(ch => ch.node === TIPS[a]) || CH[0]).color;
+const SW = [{ key: 'distal', node: SWNODE.distal, name: 'Distal shunt', desc: `${nodeName(SWNODE.distal)} → REST via 10 kΩ`, col: 0xff4d6d }, { key: 'soma', node: 0, name: 'Somatic shunt', desc: `${nodeName(0)} → REST`, col: 0xff4d6d }, { key: 'tip', node: SWNODE.tip, name: 'Tip shunt', desc: `${nodeName(SWNODE.tip)} → REST`, col: 0xff4d6d }, { key: 'hyper', node: SWNODE.hyper, name: 'Distal hyperpolarising', desc: `${nodeName(SWNODE.hyper)} → GND`, col: 0xb06bff }];
+const chWires = CH.map(ch => { const m = new THREE.Mesh(new THREE.BufferGeometry(), wireMaterial(ch.color)); m.castShadow = true; scene.add(m); return m; });
+const swWires = SW.map(s => { const m = new THREE.Mesh(new THREE.BufferGeometry(), wireMaterial(s.col)); m.castShadow = true; scene.add(m); return m; });
+function underPath(p, a, lift, spread) {
+  // jumpers leave the back of the card, run underneath it to the north edge, then up to the board header
+  const ex = THREE.MathUtils.lerp(p.x, a.x, 0.55) + spread;
+  return [p.clone().setY(CT - 0.05), p.clone().setY(0.2), V3(THREE.MathUtils.lerp(p.x, ex, 0.5), 0.16, (p.z - HALF) / 2), V3(ex, 0.18, -HALF + 0.6), V3(ex, 0.3 + lift * 0.3, -HALF - 1.2), V3(THREE.MathUtils.lerp(ex, a.x, 0.6), a.y + 0.6 + lift, a.z + 2.2), a.clone().setY(a.y + 0.5), a.clone()];
+}
+function buildWires() {
+  CH.forEach((ch, i) => {
+    const p = nodeW[ch.node].clone().add(nodeNrm[ch.node].clone().multiplyScalar(-0.12)), a = pinA(i);
+    chWires[i].geometry.dispose(); chWires[i].geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(underPath(p, a, 0.35 + i * 0.12, (i - 2) * 0.35), false, 'centripetal'), 140, 0.045, 7);
+  });
+  SW.forEach((s, i) => {
+    const p = nodeW[s.node].clone().add(V3(-0.12 + i * 0.08, 0, 0.12)), a = V3(BB_POS.x - 0.76 + i * 0.254 * 2, BB_TOP + 0.2, BB_POS.z + 0.62);
+    swWires[i].geometry.dispose(); swWires[i].geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(underPath(p, a, 0.3 + i * 0.1, (i - 1.5) * 0.3), false, 'centripetal'), 140, 0.038, 6);
+  });
+}
+
+// ---------- current particles along axial resistors
+const PPE = 9;
+const partMat = new THREE.MeshBasicMaterial(additive({ color: 0xffffff }));
+const parts = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.06, 1), partMat, NE * PPE);
+parts.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(NE * PPE * 3), 3); parts.renderOrder = 5; parts.frustumCulled = false; scene.add(parts);
+const edgePhase = new Float64Array(NE), edgeI = new Float64Array(NE);
+
+// ---------- abstract neuron (morph target)
+const neuronUniforms = { uV: { value: new Float32Array(NN) }, uGrow: { value: 0 }, uTime: { value: 0 } };
+const neuronMat = new THREE.ShaderMaterial({
+  uniforms: neuronUniforms,
+  vertexShader: `attribute float aT; attribute float aArm; uniform float uV[${NN}]; uniform float uTime; varying float vX; varying float vT; varying vec3 vN; varying vec3 vVw;
+    float nodeX(int arm, int k){ return ${CHAIN ? 'uV[k]' : 'k == 0 ? uV[0] : uV[1 + 4*arm + (k-1)]'}; }
+    void main(){ int arm = int(aArm + .5); float t = clamp(aT, 0., ${CHAIN ? '5.' : '4.'}); int k0 = int(floor(t)); int k1 = min(k0 + 1, ${CHAIN ? 5 : 4}); vX = mix(nodeX(arm,k0), nodeX(arm,k1), t - float(k0)); vT = aT;
+      vec4 w = modelMatrix*vec4(position,1.); vN = normalize(mat3(modelMatrix)*normal); vVw = cameraPosition - w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: GLSL_CMAP + `uniform float uGrow; uniform float uTime; varying float vX; varying float vT; varying vec3 vN; varying vec3 vVw;
+    void main(){ if (vT > uGrow*6. - .3) discard; vec3 n = normalize(vN), v = normalize(vVw); float diff = .3 + .7*max(dot(n, normalize(vec3(.4,1.,.3))),0.);
+      float fr = pow(1. - max(dot(n,v),0.), 2.5); vec3 c = cmap(vX);
+      float edge = smoothstep(uGrow*6. - .3, uGrow*6. - .9, vT);
+      vec3 col = c*(.16 + .42*diff) + c*vX*vX*.55 + mix(vec3(.45,.7,1.), c, .7)*fr*.75;
+      col += (1.-edge)*vec3(.5,.85,1.)*1.2;
+      gl_FragColor = vec4(col, 1.); }`,
+});
+const neuron = new THREE.Mesh(new THREE.BufferGeometry(), neuronMat); neuron.visible = false; scene.add(neuron);
+let armCurves = [];
+function buildNeuron() {
+  const geos = [], rnd = mulberry32(11);
+  const addAttr = (g, t, arm) => { const n = g.attributes.position.count; g.setAttribute('aT', new THREE.BufferAttribute(typeof t === 'function' ? Float32Array.from({ length: n }, (_, i) => t(i)) : new Float32Array(n).fill(t), 1)); g.setAttribute('aArm', new THREE.BufferAttribute(new Float32Array(n).fill(arm), 1)); g.deleteAttribute('uv'); return g; };
+  const soma = new THREE.SphereGeometry(0.78, 48, 32); soma.translate(nodeW[0].x, NEURON_Y, nodeW[0].z); geos.push(addAttr(soma, 0, 0));
+  armCurves = []; const KS = CHAIN ? NN - 1 : 4;
+  for (let a = 0; a < (CHAIN ? 1 : 4); a++) {
+    const pts = [V3(nodeW[0].x, NEURON_Y, nodeW[0].z)];
+    for (let k = 1; k <= KS; k++) { const p = nodeW[CHAIN ? k : idx(a, k)]; pts.push(V3(p.x, NEURON_Y + 0.12 * Math.sin(k * 1.9 + a * 1.3), p.z)); }
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'); armCurves.push(curve);
+    const M_ = 90, R_ = 12, frames = curve.computeFrenetFrames(M_, false), pos = [], nrm = [], tt = [], ind = [];
+    for (let i = 0; i <= M_; i++) {
+      const s = i / M_, c = curve.getPointAt(s), rad = 0.07 + 0.34 * Math.pow(1 - s, 1.25) + 0.03 * Math.sin(s * 40) * (s > 0.6 ? 1 : 0);
+      for (let j = 0; j <= R_; j++) { const ang = j / R_ * Math.PI * 2, nv = frames.normals[i].clone().multiplyScalar(Math.cos(ang)).addScaledVector(frames.binormals[i], Math.sin(ang)); pos.push(c.x + nv.x * rad, c.y + nv.y * rad, c.z + nv.z * rad); nrm.push(nv.x, nv.y, nv.z); tt.push(s * KS); }
+    }
+    for (let i = 0; i < M_; i++) for (let j = 0; j < R_; j++) { const a0 = i * (R_ + 1) + j, b0 = a0 + R_ + 1; ind.push(a0, b0, a0 + 1, b0, b0 + 1, a0 + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(tt, 1)); g.setAttribute('aArm', new THREE.BufferAttribute(new Float32Array(pos.length / 3).fill(a), 1)); g.setIndex(ind); geos.push(g);
+    // tip bulb + varicosities in the distal third (where real SACs make output synapses)
+    const tip = new THREE.SphereGeometry(0.13, 16, 10); const tp = curve.getPointAt(1); tip.translate(tp.x, tp.y, tp.z); geos.push(addAttr(tip, KS, a));
+    for (const s of [0.68, 0.78, 0.88]) { const v = new THREE.SphereGeometry(0.115, 12, 8), p = curve.getPointAt(s); v.translate(p.x, p.y, p.z); geos.push(addAttr(v, s * KS, a)); }
+    // side twigs
+    for (const s of [0.18, 0.32, 0.46, 0.58, 0.7, 0.83]) {
+      const p = curve.getPointAt(s), tan = curve.getTangentAt(s), side = (rnd() < 0.5 ? -1 : 1), ang = side * (0.6 + rnd() * 0.5);
+      const dir = tan.clone().applyAxisAngle(UP, ang).add(V3(0, (rnd() - 0.4) * 0.5, 0)).normalize(), len = 0.5 + rnd() * 0.6;
+      const c2 = new THREE.QuadraticBezierCurve3(p, p.clone().addScaledVector(dir, len * 0.5).addScaledVector(tan, 0.2), p.clone().addScaledVector(dir, len).addScaledVector(tan, 0.35));
+      const r0 = (0.07 + 0.34 * Math.pow(1 - s, 1.25)) * 0.32;
+      const tg = new THREE.TubeGeometry(c2, 10, 1, 6); const pa = tg.attributes.position, na = tg.attributes.normal;
+      // taper: rebuild radius by blending from centreline
+      for (let i = 0; i <= 10; i++) { const cc = c2.getPoint(i / 10), r = r0 * (1 - i / 10 * 0.75); for (let j = 0; j <= 6; j++) { const vi = i * 7 + j; pa.setXYZ(vi, cc.x + na.getX(vi) * r, cc.y + na.getY(vi) * r, cc.z + na.getZ(vi) * r); } }
+      geos.push(addAttr(tg, s * KS, a));
+    }
+  }
+  neuron.geometry.dispose(); neuron.geometry = mergeGeometries(geos); neuron.geometry.computeBoundingSphere();
+}
+
+// ---------- light: footprint on card, volumetric beam, dust
+const stimU = { uMode: { value: 0 }, uU: { value: new THREE.Vector2(1, 0) }, uC: { value: -20 }, uW: { value: 1.5 }, uI: { value: 1 }, uDisks: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uTime: { value: 0 } };
+const STIM_GLSL = `uniform int uMode; uniform vec2 uU; uniform float uC; uniform float uW; uniform float uI; uniform vec4 uDisks[12];
+  float stimAt(vec2 p, float soft){ float f = 0.;
+    if (uMode == 1 || uMode == 2) { float d = dot(p, uU) - uC; f = 1. - smoothstep(uW*.5 - soft, uW*.5 + soft, abs(d)); }
+    else if (uMode == 3) { for (int i = 0; i < 12; i++) { vec4 dk = uDisks[i]; if (dk.w > 0.) f = max(f, dk.w*(1. - smoothstep(dk.z - soft, dk.z + soft, length(p - dk.xy)))); } }
+    return f * uI; }`;
+const footMat = new THREE.ShaderMaterial({
+  uniforms: stimU, ...additive(),
+  vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+  fragmentShader: STIM_GLSL + `varying vec3 vW; uniform float uTime;
+    void main(){ vec2 p = vW.xz; float inCard = step(abs(p.x), ${HALF.toFixed(2)}) * step(abs(p.y), ${HALF.toFixed(2)});
+      float core = stimAt(p, .07); float halo = stimAt(p, 1.1)*.35;
+      float scan = .92 + .08*sin(p.x*40. + p.y*40.);
+      vec3 col = vec3(1., .84, .6)*(core*.62*scan + halo*.22);
+      gl_FragColor = vec4(col*inCard, 1.); }`,
+});
+const footprint = new THREE.Mesh(new THREE.PlaneGeometry(CARD, CARD).rotateX(-Math.PI / 2), footMat); footprint.position.y = CT + 0.006; footprint.renderOrder = 3; scene.add(footprint);
+const beamMat = new THREE.ShaderMaterial({
+  uniforms: { uI: stimU.uI, uFade: { value: 1 } }, ...additive(), side: THREE.DoubleSide,
+  vertexShader: 'varying vec3 vL; varying vec3 vN; varying vec3 vV; void main(){ vL = position; vN = normalize(normalMatrix*normal); vec4 mv = modelViewMatrix*vec4(position,1.); vV = -mv.xyz; gl_Position = projectionMatrix*mv; }',
+  fragmentShader: `uniform float uI; uniform float uFade; varying vec3 vL; varying vec3 vN; varying vec3 vV;
+    void main(){ float h = clamp(vL.y, 0., 1.); float a = pow(1. - h, 2.4) * (1. - pow(abs(vL.x)*2., 6.)) * (1. - pow(abs(vL.z)*2., 8.));
+      a *= .5 + .5*abs(dot(normalize(vN), normalize(vV)));
+      gl_FragColor = vec4(vec3(1., .86, .66)*a*.09*uI*uFade, 1.); }`,
+});
+const beamGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+const beam = new THREE.Mesh(beamGeo, beamMat); beam.renderOrder = 4; beam.frustumCulled = false; scene.add(beam);
+const coneMat = new THREE.ShaderMaterial({
+  uniforms: { uI: stimU.uI, uFade: { value: 1 } }, ...additive(), side: THREE.DoubleSide,
+  vertexShader: 'varying float vH; varying vec3 vN; varying vec3 vV; void main(){ vH = uv.y; vN = normalize(normalMatrix*normal); vec4 mv = modelViewMatrix*vec4(position,1.); vV = -mv.xyz; gl_Position = projectionMatrix*mv; }',
+  fragmentShader: `uniform float uI; uniform float uFade; varying float vH; varying vec3 vN; varying vec3 vV;
+    void main(){ float a = pow(1. - vH, 2.2) * pow(abs(dot(normalize(vN), normalize(vV))), 1.6); gl_FragColor = vec4(vec3(1., .88, .7)*a*.12*uI*uFade, 1.); }`,
+});
+const cones = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 1, 1, 40, 1, true).translate(0, 0.5, 0), coneMat); m.visible = false; m.renderOrder = 4; scene.add(m); return m; });
+const DUST = LOW ? 380 : 800;
+const dustGeo = new THREE.BufferGeometry();
+{ const p = new Float32Array(DUST * 3), sd = new Float32Array(DUST); const r = mulberry32(5); for (let i = 0; i < DUST; i++) { p[3 * i] = (r() - 0.5) * CARD * 1.1; p[3 * i + 1] = CT + r() * BEAM_H * 0.8; p[3 * i + 2] = (r() - 0.5) * CARD * 1.1; sd[i] = r() * 100; } dustGeo.setAttribute('position', new THREE.BufferAttribute(p, 3)); dustGeo.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1)); }
+const dustMat = new THREE.ShaderMaterial({
+  uniforms: Object.assign({ uPR: { value: pr } }, stimU), ...additive(),
+  vertexShader: STIM_GLSL + `attribute float aSeed; uniform float uTime; uniform float uPR; varying float vA;
+    void main(){ vec3 p = position; p.x += sin(uTime*.13 + aSeed)*.6; p.z += cos(uTime*.11 + aSeed*1.3)*.6; p.y += sin(uTime*.2 + aSeed*.7)*.4;
+      float h = (p.y - ${CT.toFixed(3)})/${BEAM_H.toFixed(1)}; vA = stimAt(p.xz, .25) * pow(1. - clamp(h,0.,1.), 1.5) * (.4 + .6*fract(aSeed*7.3));
+      vec4 mv = modelViewMatrix*vec4(p,1.); gl_PointSize = (2.2 + 2.*fract(aSeed*3.1)) * uPR * 10. / -mv.z; gl_Position = projectionMatrix*mv; }`,
+  fragmentShader: 'varying float vA; void main(){ vec2 c = gl_PointCoord - .5; float d = 1. - smoothstep(.1, .5, length(c)); gl_FragColor = vec4(vec3(1.,.9,.75)*d*vA*1.3, 1.); }',
+});
+const dust = new THREE.Points(dustGeo, dustMat); dust.frustumCulled = false; dust.renderOrder = 6; scene.add(dust);
+
+// overhead emitter rail (the "screen" the light comes from, drawn as a slim light bar far above)
+const emitter = new THREE.Mesh(new THREE.BoxGeometry(CARD + 1, 0.12, CARD + 1), new THREE.MeshStandardMaterial({ color: 0x0c0f14, roughness: 0.3, metalness: 0.8, transparent: true, opacity: 0.0 }));
+emitter.position.y = CT + BEAM_H; scene.add(emitter);
+
+// =====================================================================================
+//  Live state, stimulus scheduler, physics loop
+// =====================================================================================
+const UI = {
+  playing: !TEST, timeScale: 0.25, stim: 'bar', speed: 0.48, dirDeg: 0, width: 15e-3, gap: 0.7, sweepMode: 'pingpong',
+  rotV: 0.32, rotSign: 1, spotNode: idx(0, 4), spotR: 6e-3, spotPeriod: 1.5, spotOn: 0.3, brush: 7e-3,
+  adc: false, adcNoise: true, scopeWin: 2, chan: [1, 1, 1, 1, 1], particles: true, labels: true, bloom: 0.75, neuron: false, autoRotate: false,
+  tol: { R: 0.03, C: 0.05, LDR: 0.30, gamma: 0.07, tau: 0.20 }, seed: 1, quality: 'auto',
+};
+const L = new Float64Array(NN);
+const ST = { phase: 'gap', phaseT: 0.35, passIdx: 0, theta: 0, v: 0.48, w: 15e-3, dur: 0, centre: -1, track: false, trackUntil: 0,
+  base: new Float64Array(NN), peak: new Float64Array(NN), rotPhi: 95 * Math.PI / 180, spotT: 0, trail: [], ptr: null, sweeps: 0 };
+const polarData = new Array(16).fill(null); let polarSpeed = 0.48;
+const sweepLog = [];
+let lastSweep = null;
+
+function nextTheta() {
+  const d = UI.dirDeg * Math.PI / 180, i = ST.passIdx;
+  if (UI.sweepMode === 'pingpong') return d + (i % 2) * Math.PI;
+  if (UI.sweepMode === 'cycle') return d + (i % 8) * Math.PI / 4;
+  return d;
+}
+function stimStep(dt) {
+  const c = circuit;
+  if (UI.stim === 'bar') {
+    ST.phaseT += dt;
+    if (ST.phase === 'gap' && ST.phaseT >= UI.gap) {
+      if (ST.track) finalizeSweep();
+      ST.phase = 'pass'; ST.phaseT = 0; ST.theta = nextTheta(); ST.v = UI.speed; ST.w = UI.width; ST.dur = (2 * EXTENT + 2 * ST.w) / ST.v;
+      ST.base.set(sim.V); ST.peak.set(sim.V); ST.track = true; ST.passIdx++;
+    }
+    if (ST.phase === 'pass') {
+      ST.centre = -EXTENT - ST.w + ST.v * ST.phaseT; barLight(c.P, ST.theta, ST.centre, ST.w, c.aperture, L);
+      if (ST.phaseT >= ST.dur) { ST.phase = 'gap'; ST.phaseT = 0; ST.trackUntil = sim.t + 0.6; }
+    } else L.fill(0);
+  } else if (UI.stim === 'rotate') {
+    ST.rotPhi += UI.rotSign * UI.rotV / 0.0375 * dt; lineLight(c.P, ST.rotPhi, UI.width, c.aperture, L);
+  } else if (UI.stim === 'spot') {
+    ST.spotT = (ST.spotT + dt) % UI.spotPeriod; L.fill(0);
+    if (ST.spotT < UI.spotOn) diskLight(c.P, c.P[2 * UI.spotNode], c.P[2 * UI.spotNode + 1], UI.spotR, c.aperture, L);
+  } else {
+    L.fill(0);
+    for (const p of ST.trail) { const a = Math.exp(-(sim.t - p.t) / 0.06); if (a < 0.02) continue; for (let i = 0; i < NN; i++) { const d = Math.hypot(c.P[2 * i] - p.x, c.P[2 * i + 1] - p.y); L[i] = Math.max(L[i], a * Math.min(1, Math.max(0, (UI.brush + c.aperture / 2 - d) / c.aperture))); } }
+  }
+}
+function finalizeSweep() {
+  ST.track = false;
+  const pk = TIPS.map(i => ST.peak[i] - ST.base[i]), soma = ST.peak[0] - ST.base[0];
+  const deg = ((ST.theta * 180 / Math.PI) % 360 + 360) % 360, bin = Math.round(deg / 22.5) % 16;
+  if (Math.abs(ST.v - polarSpeed) > 1e-9) { polarData.fill(null); polarSpeed = ST.v; }
+  polarData[bin] = pk;
+  ST.sweeps++;
+  lastSweep = { deg, v: ST.v, pk, soma };
+  sweepLog.push(Object.assign({ t: sim.t, deg, v_mm_s: ST.v * 1e3 }, Object.fromEntries(TIPS.map((n, a) => [nodeName(n) + '_V', pk[a]])), { soma_V: soma }));
+  if (sweepLog.length > 2000) sweepLog.shift();
+  updateDsiRow();
+}
+
+const RING = 8192, ring = new Float32Array(RING * NN), ringLit = new Uint8Array(RING); let rHead = 0, rCount = 0;
+const ADC_N = 1200, adcRing = new Float32Array(ADC_N * NCH); let aHead = 0, aCount = 0, txBlink = 0;
+let acc = 0, stepCount = 0;
+function advance(simDt) {
+  let n = Math.round((simDt + acc) / DT); acc = simDt + acc - n * DT;
+  if (n > 8000) { n = 8000; acc = 0; }
+  for (let s = 0; s < n; s++) {
+    stimStep(DT); sim.step(L);
+    if (ST.track) { for (const i of TIPS) if (sim.V[i] > ST.peak[i]) ST.peak[i] = sim.V[i]; if (sim.V[0] > ST.peak[0]) ST.peak[0] = sim.V[0]; if (ST.phase === 'gap' && sim.t >= ST.trackUntil) finalizeSweep(); }
+    stepCount++;
+    if ((stepCount & 3) === 0) { const o = rHead * NN; let lit = 0; for (let i = 0; i < NN; i++) { ring[o + i] = sim.V[i]; if (L[i] > 0.02) lit = 1; } ringLit[rHead] = lit; rHead = (rHead + 1) % RING; rCount = Math.min(RING, rCount + 1); }
+    if (stepCount % 40 === 0) {
+      const lsb = circuit.VCC / 1023;
+      CH.forEach((ch, j) => { let v = sim.V[ch.node]; if (UI.adcNoise) v += lsb * gauss(Math.random); adcRing[aHead * NCH + j] = Math.min(1023, Math.max(0, Math.round(v / lsb))) * lsb; });
+      aHead = (aHead + 1) % ADC_N; aCount = Math.min(ADC_N, aCount + 1); txBlink = 1;
+    }
+  }
+}
+const ringAt = (j, n, node) => ring[((rHead - n + j + RING) % RING) * NN + node];
+
+// voltage normalisation for colours (isolated compartment equilibria in dark and full light)
+let Vd = 2.54, Vl = 2.95, gD = 1, gL = 1;
+function computeNorm() {
+  const eq = E => { const g = gOfE(E, P.R10, P.gamma), Gin = 1 / (P.Rs + 1 / g), Gl = 1 / P.Rleak; return (P.VCC * Gin + P.VREST * Gl) / (Gin + Gl); };
+  Vd = eq(P.E_off); Vl = eq(P.E_on); if (Vl - Vd < 0.02) Vl = Vd + 0.02;
+  gD = gOfE(P.E_off, P.R10, P.gamma); gL = gOfE(P.E_on, P.R10, P.gamma);
+}
+const xOf = V => (V - Vd) / (Vl - Vd);
+function recompile(relayout = false) {
+  circuit = compile(P, factors); sim.setCircuit(circuit); computeNorm(); updateDerived();
+  if (relayout) scheduleRelayout();
+}
+let relayoutTimer = 0;
+function scheduleRelayout() { layoutHardware(); clearTimeout(relayoutTimer); relayoutTimer = setTimeout(() => { drawCardTexture(circuit.P); buildNeuron(); buildWires(); }, 120); }
+
+// =====================================================================================
+//  Camera views
+// =====================================================================================
+const VIEWS = {
+  bench: { p: V3(15, 17.5, 22), t: V3(0, 0.2, -4.2) },
+  benchP: { p: V3(10, 33, 21), t: V3(0, 0, -3.5) },
+  top: { p: V3(0.01, 44, 0.4), t: V3(0, 0, 0.2) },
+  tip: { p: V3(9.6, 3.4, 3.6), t: V3(5.4, 0.6, 0) },
+  uno: { p: V3(12.5, 9.5, -2.5), t: V3(1.5, 0.8, -12.8) },
+  wide: { p: V3(0, 30, 34), t: V3(0, 0, 2) },
+};
+let tween = null;
+function updateViewOffset() {
+  const W = innerWidth, H = innerHeight, phone = innerWidth <= 760;
+  const panelOpen = !document.body.classList.contains('pcollapsed') && !phone;
+  const iL = 0, iR = panelOpen ? 356 : 0, iT = phone ? 96 : 60, iB = phone ? 228 : 270;
+  const dx = (iL - iR) / 2, dy = (iT - iB) / 2;
+  const F = W + 2 * Math.abs(dx), Fh = H + 2 * Math.abs(dy);
+  camera.aspect = F / Fh;
+  camera.setViewOffset(F, Fh, dx < 0 ? 2 * Math.abs(dx) : 0, dy < 0 ? 2 * Math.abs(dy) : 0, W, H);
+  camera.updateProjectionMatrix();
+}
+function viewScale() { const a = innerWidth / innerHeight; return a < 0.8 ? 1.42 : a < 1.25 ? 1.4 : 1.12; }
+function goView(name, instant = false) {
+  const v = VIEWS[name === 'bench' && innerWidth / innerHeight < 0.8 ? 'benchP' : name]; if (!v) return;
+  const s = name === 'tip' || name === 'uno' ? (innerWidth / innerHeight < 0.8 ? 1.5 : 1) : viewScale();
+  const tp = v.p.clone().sub(v.t).multiplyScalar(s).add(v.t);
+  document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === name));
+  if (instant) { camera.position.copy(tp); controls.target.copy(v.t); controls.update(); return; }
+  tween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: tp, t1: v.t.clone(), k: 0 };
+}
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+// =====================================================================================
+//  Per-frame visual update
+// =====================================================================================
+let morph = 0, selNode = -1, simTimeVis = 0;
+const tmpC = new THREE.Color(), warm = new THREE.Color(1.0, 0.82, 0.58);
+const xs = new Float32Array(NN);
+function updateVisuals(rdt, tnow) {
+  // morph
+  const target = UI.neuron ? 1 : 0; morph += Math.sign(target - morph) * Math.min(Math.abs(target - morph), rdt / 1.4);
+  const mh = ease(Math.min(1, morph * 1.7)), mn = ease(Math.min(1, Math.max(0, (morph - 0.25) / 0.75)));
+  hwGroup.scale.y = Math.max(0.002, 1 - mh); hwGroup.position.y = CT * (1 - hwGroup.scale.y); hwGroup.visible = mh < 0.995;
+  neuron.visible = morph > 0.001; neuronUniforms.uGrow.value = mn; neuronUniforms.uTime.value = tnow;
+  pick.position.y = mn * (NEURON_Y - CT - 0.3);
+  const V = sim.V, c = circuit;
+  for (let i = 0; i < NN; i++) { xs[i] = xOf(V[i]); neuronUniforms.uV.value[i] = xs[i]; }
+  for (let i = 0; i < NN; i++) {
+    const x = Math.max(0, xs[i]);
+    cmapInto(tmpC, x).multiplyScalar((0.35 + 2.4 * x * x) * (1 - 0.5 * mn)); FX.halo.setColorAt(i, tmpC);
+    cmapInto(tmpC, x).multiplyScalar(0.05 + 0.75 * x * x * x); FX.glow.setColorAt(i, tmpC);
+    const lit = Math.min(1, Math.max(0, (sim.g[i] - gD) / (gL - gD)));
+    tmpC.copy(warm).multiplyScalar(lit * 1.1 * (1 - mh)); FX.ldrGlow.setColorAt(i, tmpC);
+    if (c.covered[i]) { tmpC.setRGB(0.02, 0.02, 0.03); }
+  }
+  for (let e = 0; e < NE; e++) {
+    const [a, b] = EDGES[e], x = Math.max(0, (xs[a] + xs[b]) / 2);
+    edgeI[e] += (sim.Iax[e] - edgeI[e]) * Math.min(1, rdt * 12);
+    const ii = Math.min(1, Math.abs(edgeI[e]) / 3e-6);
+    cmapInto(tmpC, x).multiplyScalar(0.25 + 1.1 * x * x + 0.8 * ii); FX.trace.setColorAt(e, tmpC);
+  }
+  FX.halo.instanceColor.needsUpdate = FX.glow.instanceColor.needsUpdate = FX.ldrGlow.instanceColor.needsUpdate = FX.trace.instanceColor.needsUpdate = true;
+  // LDR body tint when covered (tape)
+  // particles
+  parts.visible = UI.particles;
+  if (UI.particles) {
+    let k = 0;
+    for (let e = 0; e < NE; e++) {
+      const [a, b] = EDGES[e], I_ = edgeI[e], ii = Math.min(1, Math.abs(I_) / 3e-6);
+      edgePhase[e] += Math.sign(I_) * Math.min(2.2, Math.abs(I_) / 1.5e-6) * rdt * 0.9;
+      const arm = CHAIN ? 0 : (b - 1) >> 2, s0 = CHAIN ? a / (NN - 1) : (((b - 1) & 3)) / 4, segF = CHAIN ? NN - 1 : 4;
+      for (let j = 0; j < PPE; j++) {
+        const s = ((edgePhase[e] + j / PPE) % 1 + 1) % 1;
+        _p.lerpVectors(nodeW[a], nodeW[b], 0.18 + 0.64 * s).setY(CT + 0.05);
+        if (mn > 0 && armCurves[arm]) { const q = armCurves[arm].getPointAt(Math.min(1, s0 + s / segF)); _p.lerp(q, mn); }
+        const sc = 0.5 + 0.9 * ii; _s.setScalar(sc); _m.compose(_p, _q.identity(), _s); parts.setMatrixAt(k, _m);
+        const fade = Math.sin(Math.PI * s); cmapInto(tmpC, 0.6 + 0.4 * ii).multiplyScalar((0.15 + 2.6 * ii) * fade); parts.setColorAt(k, tmpC); k++;
+      }
+    }
+    parts.instanceMatrix.needsUpdate = true; parts.instanceColor.needsUpdate = true;
+  }
+  // wires + leds
+  CH.forEach((ch, j) => { wireMats[j].uniforms.uLevel.value = 0.06 + 0.55 * Math.max(0, xs[ch.node]) ** 2; });
+  SW.forEach((s, j) => { const on = P.sw[s.key]; const u = wireMats[CH.length + j].uniforms; u.uLevel.value += ((on ? 0.9 : 0.05) - u.uLevel.value) * Math.min(1, rdt * 8); swLeds[j].emissiveIntensity = on ? 3.5 : 0; shuntRings[j].visible = on; if (on) { shuntRings[j].position.copy(nodeW[s.node]).setY(CT + 0.02 + mn * (NEURON_Y - CT)); shuntRings[j].material.color.set(s.col).multiplyScalar(1.2 + 0.6 * Math.sin(tnow * 6)); } });
+  for (const m of wireMats) m.uniforms.uTime.value = tnow;
+  txBlink = Math.max(0, txBlink - rdt * 6); unoLed.tx.material.color.setRGB(1, 0.69, 0.23).multiplyScalar(0.15 + 2.5 * txBlink);
+  unoLed.on.material.color.setRGB(0.24, 1, 0.48).multiplyScalar(2);
+  unoLed.l.material.color.setRGB(1, 0.69, 0.23).multiplyScalar(UI.playing ? 0.15 + 1.5 * (0.5 + 0.5 * Math.sin(tnow * 3)) : 0.1);
+  // stimulus visuals
+  let mode = 0, fade = 0; stimU.uI.value = 0.55 + 0.45 * Math.min(1.6, Math.log10(Math.max(2, P.E_on)) / Math.log10(200));
+  beam.visible = false; cones.forEach(cn => cn.visible = false);
+  if (UI.stim === 'bar' && ST.phase === 'pass') {
+    mode = 1; const u = V3(Math.cos(ST.theta), 0, -Math.sin(ST.theta)), cW = ST.centre * S;
+    stimU.uU.value.set(u.x, u.z); stimU.uC.value = cW; stimU.uW.value = ST.w * S;
+    fade = 1 - Math.min(1, Math.max(0, (Math.abs(cW) - HALF + 0.4) / 1.6));
+    beam.visible = fade > 0.01; beam.position.set(u.x * cW, CT, u.z * cW); beam.rotation.y = ST.theta; beam.scale.set(ST.w * S, BEAM_H, CARD); beamMat.uniforms.uFade.value = fade;
+    warmFill.position.set(u.x * cW, CT + 2.2, u.z * cW);
+  } else if (UI.stim === 'rotate') {
+    mode = 2; fade = 1; const nx = -Math.sin(ST.rotPhi), nz = -Math.cos(ST.rotPhi);
+    stimU.uU.value.set(nx, nz); stimU.uC.value = 0; stimU.uW.value = UI.width * S;
+    beam.visible = true; beam.position.set(0, CT, 0); beam.rotation.y = Math.atan2(-nz, nx); beam.scale.set(UI.width * S, BEAM_H, CARD); beamMat.uniforms.uFade.value = 1;
+    warmFill.position.set(0, CT + 2.2, 0);
+  } else if (UI.stim === 'spot' || UI.stim === 'draw') {
+    mode = 3; const D = stimU.uDisks.value; D.forEach(d => d.set(0, 0, 0, 0));
+    if (UI.stim === 'spot') {
+      const on = ST.spotT < UI.spotOn ? 1 : 0, i = UI.spotNode; fade = on;
+      D[0].set(c.P[2 * i] * S, -c.P[2 * i + 1] * S, UI.spotR * S, on);
+      if (on) { const cn = cones[0]; cn.visible = true; cn.position.set(c.P[2 * i] * S, CT, -c.P[2 * i + 1] * S); cn.scale.set(UI.spotR * S, BEAM_H * 0.8, UI.spotR * S); }
+      warmFill.position.set(c.P[2 * i] * S, CT + 2, -c.P[2 * i + 1] * S);
+    } else {
+      const tr = ST.trail.slice(-12); tr.forEach((p, j) => { const a = Math.exp(-(sim.t - p.t) / 0.06); D[j].set(p.x * S, -p.y * S, UI.brush * S, a); fade = Math.max(fade, a); });
+      const last = ST.trail[ST.trail.length - 1];
+      if (last && fade > 0.05) { const cn = cones[0]; cn.visible = true; cn.position.set(last.x * S, CT, -last.y * S); cn.scale.set(UI.brush * S, BEAM_H * 0.8, UI.brush * S); warmFill.position.set(last.x * S, CT + 2, -last.y * S); }
+    }
+  }
+  stimU.uMode.value = mode; stimU.uTime.value = tnow; coneMat.uniforms.uFade.value = 1;
+  warmFill.intensity = 2.2 * fade * stimU.uI.value;
+  gridMat.uniforms.uTime.value = tnow;
+  // selection ring
+  selRing.visible = selNode >= 0;
+  if (selNode >= 0) { selRing.position.copy(nodeW[selNode]).setY(CT + 0.03 + mn * (NEURON_Y - CT)); const s = 1 + 0.06 * Math.sin(tnow * 4); selRing.scale.setScalar(s * (mn > 0.5 ? 1.5 : 1)); }
+  controls.autoRotate = UI.autoRotate; controls.autoRotateSpeed = 0.6;
+}
+
+// floating labels on the tips and soma
+const tipLabelEls = CH.map(ch => { const d = document.createElement('div'); d.className = 'tl'; d.innerHTML = `<i style="background:${ch.color};box-shadow:0 0 8px ${ch.color}"></i><span>${ch.name}</span><em>${ch.pin}</em><b class="v">—</b>`; $('#tiplabels').appendChild(d); return d; });
+const _v = new THREE.Vector3();
+function updateLabels() {
+  const show = UI.labels; const mn = ease(Math.min(1, Math.max(0, (morph - 0.25) / 0.75)));
+  CH.forEach((ch, j) => {
+    const el = tipLabelEls[j]; if (!show) { el.style.display = 'none'; return; }
+    _v.copy(nodeW[ch.node]).setY(CT + 0.6 + mn * (NEURON_Y - CT + 0.2)); if (ch.node === 0) _v.y += 0.9 + mn * 0.4;
+    _v.project(camera);
+    if (_v.z > 1 || Math.abs(_v.x) > 1.1 || Math.abs(_v.y) > 1.1) { el.style.display = 'none'; return; }
+    el.style.display = 'flex';
+    const x = Math.min(innerWidth - el.offsetWidth / 2 - 6, Math.max(el.offsetWidth / 2 + 6, (_v.x * 0.5 + 0.5) * innerWidth)), y = (-_v.y * 0.5 + 0.5) * innerHeight;
+    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+    el.querySelector('.v').textContent = sim.V[ch.node].toFixed(3) + ' V';
+  });
+}
+
+// =====================================================================================
+//  2D plots: helpers, oscilloscope, polar
+// =====================================================================================
+function fit(cv) {
+  const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(r.height * d);
+  if (!w || !h) return null;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const ctx = cv.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0); return { ctx, w: r.width, h: r.height };
+}
+const scopeCv = $('#scope'), polarCv = $('#polar');
+let yLo = 2.45, yHi = 3.0, yInit = false;
+function niceStep(span, n = 5) { const raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= raw) return m * p; return 10 * p; }
+function drawScope() {
+  const f = fit(scopeCv); if (!f) return; const { ctx, w, h } = f;
+  ctx.clearRect(0, 0, w, h);
+  const adc = UI.adc, padL = 46, padR = adc ? 46 : 54, padT = 6, padB = 20, W = w - padL - padR, H = h - padT - padB;
+  const win = UI.scopeWin, nS = Math.min(rCount, Math.round(win * 1000));
+  let lo = 1e9, hi = -1e9;
+  CH.forEach((ch, j) => { if (!UI.chan[j]) return; for (let k = 0; k < nS; k += 4) { const v = ringAt(k, nS, ch.node); if (v < lo) lo = v; if (v > hi) hi = v; } });
+  if (lo > hi) { lo = Vd - 0.05; hi = Vl; }
+  let span = Math.max(0.06, hi - lo); const tLo = lo - span * 0.12, tHi = hi + span * 0.18;
+  if (!yInit) { yLo = tLo; yHi = tHi; yInit = true; } else { yLo += (tLo - yLo) * 0.08; yHi += (tHi - yHi) * 0.08; }
+  const Y = v => padT + H - (v - yLo) / (yHi - yLo) * H, Xs = k => padL + (k / Math.max(1, win * 1000)) * W + (win * 1000 - nS) / (win * 1000) * W;
+  // lit bands
+  ctx.fillStyle = 'rgba(255,197,110,.07)';
+  let run = -1; for (let k = 0; k <= nS; k++) { const lit = k < nS && ringLit[(rHead - nS + k + RING) % RING]; if (lit && run < 0) run = k; if (!lit && run >= 0) { ctx.fillRect(Xs(run), padT, Xs(k) - Xs(run), H); run = -1; } }
+  // grid
+  ctx.font = `10px ${MONO}`; ctx.textBaseline = 'middle';
+  const st = niceStep(yHi - yLo, 4);
+  for (let v = Math.ceil(yLo / st) * st; v <= yHi; v += st) { const y = Y(v); ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + W, y); ctx.stroke(); ctx.fillStyle = '#6b7487'; ctx.textAlign = 'right'; ctx.fillText(v.toFixed(st < 0.01 ? 3 : 2), padL - 6, y); if (adc) { ctx.textAlign = 'left'; ctx.fillText(Math.round(v / circuit.VCC * 1023), padL + W + 6, y); } }
+  const ts = win <= 1 ? 0.25 : win <= 2 ? 0.5 : 1;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  for (let t = 0; t <= win + 1e-9; t += ts) { const x = padL + W - t / win * W; ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + H); ctx.stroke(); ctx.fillStyle = '#5b6476'; ctx.fillText(t === 0 ? 'now' : '−' + t + ' s', Math.min(x, padL + W - 10), h - 5); }
+  ctx.save(); ctx.beginPath(); ctx.rect(padL, padT, W, H); ctx.clip();
+  const ends = [];
+  CH.forEach((ch, j) => {
+    if (!UI.chan[j]) return;
+    ctx.beginPath();
+    if (adc) {
+      const nA = Math.min(aCount, Math.round(win * 100));
+      for (let k = 0; k < nA; k++) { const v = adcRing[((aHead - nA + k + ADC_N) % ADC_N) * NCH + j], x = padL + W - (nA - k) / (win * 100) * W, y = Y(v); if (k === 0) ctx.moveTo(x, y); else { ctx.lineTo(x, ctx._py); ctx.lineTo(x, y); } ctx._py = y; }
+      if (nA) ends.push([Y(adcRing[((aHead - 1 + ADC_N) % ADC_N) * NCH + j]), j]);
+    } else {
+      const stp = Math.max(1, Math.floor(nS / (W * 1.5)));
+      for (let k = 0; k < nS; k += stp) { const x = Xs(k), y = Y(ringAt(k, nS, ch.node)); if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      if (nS) { ctx.lineTo(Xs(nS - 1), Y(ringAt(nS - 1, nS, ch.node))); ends.push([Y(ringAt(nS - 1, nS, ch.node)), j]); }
+    }
+    ctx.strokeStyle = ch.color; ctx.globalAlpha = 0.18; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.globalAlpha = 1; ctx.lineWidth = 1.6; ctx.stroke();
+  });
+  ctx.restore();
+  // live value tags on the right
+  if (!adc) {
+    ends.sort((a, b) => a[0] - b[0]); for (let k = 1; k < ends.length; k++) if (ends[k][0] - ends[k - 1][0] < 12) ends[k][0] = ends[k - 1][0] + 12;
+    const over = ends.length ? ends[ends.length - 1][0] - (h - padB) : 0; if (over > 0) ends.forEach(e => e[0] -= over);
+    ctx.font = `600 10px ${MONO}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ends.forEach(([y, j]) => { ctx.fillStyle = CH[j].color; ctx.beginPath(); ctx.arc(padL + W + 4, y, 2.5, 0, 7); ctx.fill(); ctx.fillText(sim.V[CH[j].node].toFixed(3), padL + W + 9, y); });
+  }
+  ctx.fillStyle = '#5b6476'; ctx.font = `10px ${MONO}`; ctx.textAlign = 'left'; ctx.fillText(adc ? 'V · 10-bit @ 100 Hz' : 'V', 6, padT + 6);
+}
+function drawPolarOn(cv, data, opt = {}) {
+  const f = fit(cv); if (!f) return; const { ctx, w, h } = f; ctx.clearRect(0, 0, w, h);
+  const cx = w / 2, cy = h / 2 + (opt.dy || 0), R = Math.min(w, h) / 2 - (opt.pad || 20);
+  let mx = 0; data.forEach(d => d && d.forEach(v => mx = Math.max(mx, v))); mx = Math.max(mx, 0.02);
+  ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1;
+  for (let r = 1; r <= 4; r++) { ctx.beginPath(); ctx.arc(cx, cy, R * r / 4, 0, 7); ctx.stroke(); }
+  for (let a = 0; a < 8; a++) { const t = a * Math.PI / 4; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.cos(t), cy - R * Math.sin(t)); ctx.stroke(); }
+  ctx.font = `600 10px ${MONO}`; ctx.fillStyle = '#6b7487'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  [['E', 0], ['N', 90], ['W', 180], ['S', 270]].forEach(([s, d]) => { const t = d * Math.PI / 180; ctx.fillText(s, cx + (R + 10) * Math.cos(t), cy - (R + 10) * Math.sin(t)); });
+  ctx.font = `9px ${MONO}`; ctx.fillStyle = '#4c5466'; ctx.textAlign = 'left'; ctx.fillText((mx * 1e3).toFixed(0) + ' mV', cx + 3, cy - R + 8);
+  for (let a = 0; a < TIPS.length; a++) {
+    const pts = []; data.forEach((d, b) => { if (d) { const t = b * Math.PI / 8, r = d[a] / mx * R; pts.push([cx + r * Math.cos(t), cy - r * Math.sin(t)]); } });
+    if (!pts.length) continue;
+    ctx.strokeStyle = ctx.fillStyle = tipColor(a);
+    if (pts.length >= 3) { ctx.beginPath(); pts.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.globalAlpha = 0.08; ctx.fill(); ctx.globalAlpha = 0.9; ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1; }
+    else if (pts.length === 2) { ctx.beginPath(); ctx.moveTo(...pts[0]); ctx.lineTo(...pts[1]); ctx.globalAlpha = 0.5; ctx.lineWidth = 1.2; ctx.stroke(); ctx.globalAlpha = 1; }
+    pts.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill(); });
+  }
+  if (opt.arrow != null) {
+    const t = opt.arrow, r = R * 0.98; ctx.strokeStyle = '#ffc56e'; ctx.fillStyle = '#ffc56e'; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.85;
+    ctx.beginPath(); ctx.moveTo(cx - r * 0.25 * Math.cos(t), cy + r * 0.25 * Math.sin(t)); ctx.lineTo(cx + r * Math.cos(t), cy - r * Math.sin(t)); ctx.stroke();
+    const hx = cx + r * Math.cos(t), hy = cy - r * Math.sin(t); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx - 8 * Math.cos(t - 0.4), hy + 8 * Math.sin(t - 0.4)); ctx.lineTo(hx - 8 * Math.cos(t + 0.4), hy + 8 * Math.sin(t + 0.4)); ctx.fill(); ctx.globalAlpha = 1;
+  }
+}
+function tipDsi(a) { const pb = Math.round(TIP_ANG[a] / 22.5) % 16, nb = (pb + 8) % 16; const p = polarData[pb], n = polarData[nb]; return p && n ? { d: dsi(p[a], n[a]), p: p[a], n: n[a] } : null; }
+function updateDsiRow() {
+  const row = $('#dsiRow'); row.innerHTML = TIPS.map((nd, a) => { const ch = { name: nodeName(nd), color: tipColor(a) }; const r = tipDsi(a); const col = !r ? '#5b6476' : r.d > 0 ? '#7cf3a0' : '#ff8a8a'; return `<div class="dsi"><small style="color:${ch.color}">${ch.name} DSI</small><b style="color:${col}">${r ? (r.d >= 0 ? '+' : '') + r.d.toFixed(3) : '—'}</b></div>`; }).join('');
+  const e = tipDsi(0); $('#dsiMini').innerHTML = `DSI ${nodeName(TIPS[0])} <b>${e ? (e.d >= 0 ? '+' : '') + e.d.toFixed(3) : '—'}</b>`;
+}
+
+// =====================================================================================
+//  Inspector
+// =====================================================================================
+const insp = $('#inspector'); let inspTimer = 0;
+function roleOf(i) { if (CHAIN) return `Node ${i + 1} of ${NN}${i === 0 ? ' · soma end' : i === NN - 1 ? ' · tip end' : ''} · read on A${i}`; if (i === 0) return 'Soma · centre compartment · read on A4'; const a = (i - 1) >> 2, k = ((i - 1) & 3) + 1; const arm = ['East', 'North', 'West', 'South'][a]; return `${arm} arm · compartment ${k} of 4${k === 4 ? ' · tip, read on ' + CH[a].pin : ''}`; }
+const fmtR = r => r >= 1e6 ? (r / 1e6).toFixed(2) + ' MΩ' : r >= 1e3 ? (r / 1e3).toFixed(r >= 1e5 ? 0 : 1) + ' kΩ' : r.toFixed(0) + ' Ω';
+const fmtC = c => c >= 1e-6 ? (c * 1e6).toFixed(2) + ' µF' : (c * 1e9).toFixed(0) + ' nF';
+function openInspector(i) {
+  selNode = i; insp.classList.remove('hidden');
+  insp.innerHTML = `<div class="ih"><div><h3>${nodeName(i)}</h3><div class="role">${roleOf(i)}</div></div><button class="ib" id="inspClose">${ICON.close}</button></div>
+    <div class="big"><div class="ro"><small>Voltage</small><b id="iV">—</b></div><div class="ro"><small>Light</small><b id="iE">—</b></div><div class="ro"><small>R LDR</small><b id="iR">—</b></div></div>
+    <canvas id="iTrace"></canvas><div class="kv" id="iKV"></div>`;
+  $('#inspClose').onclick = () => { insp.classList.add('hidden'); selNode = -1; };
+  updateInspector(true);
+}
+function updateInspector(full) {
+  if (selNode < 0) return; const i = selNode, c = circuit;
+  $('#iV').textContent = sim.V[i].toFixed(3) + ' V'; $('#iV').style.color = cmapCss(Math.max(0.35, xOf(sim.V[i])));
+  $('#iE').textContent = (sim.E[i] || c.E_off).toFixed(sim.E[i] < 10 ? 2 : 0) + ' lx';
+  $('#iR').textContent = fmtR(1 / sim.g[i]);
+  const edges = EDGES.map((e, k) => [e, k]).filter(([e]) => e[0] === i || e[1] === i);
+  const rows = [['Injected current', (sim.Iin[i] * 1e6).toFixed(2) + ' µA', 1], ['C to REST', fmtC(c.C[i])], ['R leak to REST', fmtR(c.Rleak[i])],
+    c.prefilter && c.hasPf[i] ? ['Pre-filter', `${fmtR(c.Rf1[i])} · ${fmtC(c.Cf[i])} · ${fmtR(c.Rf2[i])}`] : ['R series (Rs)', fmtR(c.prefilter ? c.Rf1[i] + c.Rf2[i] : c.Rs[i])],
+    ['LDR R@10 lx · γ', `${fmtR(c.R10[i])} · ${c.gamma[i].toFixed(3)}`], ['LDR τ on / off', `${(c.ton[i] * 1e3).toFixed(1)} / ${(c.toff[i] * 1e3).toFixed(1)} ms`],
+    ...edges.map(([e, k]) => ['R axial → ' + nodeName(e[0] === i ? e[1] : e[0]), fmtR(1 / c.Gax[k])])];
+  c.shunts.filter(s => s[0] === i).forEach(s => rows.push(['CD4066 shunt', `${fmtR(s[1])} → ${s[2] === 0 ? 'GND' : 'REST'}`, 1]));
+  if (c.covered[i]) rows.push(['Covered', 'taped over', 1]);
+  $('#iKV').innerHTML = rows.map(([k, v, hl]) => `<span>${k}</span><b class="${hl ? 'hl' : ''}">${v}</b>`).join('');
+  const f = fit($('#iTrace')); if (!f) return; const { ctx, w, h } = f; ctx.clearRect(0, 0, w, h);
+  const nS = Math.min(rCount, Math.round(UI.scopeWin * 1000)); if (nS < 2) return;
+  let lo = 1e9, hi = -1e9; for (let k = 0; k < nS; k++) { const v = ringAt(k, nS, i); lo = Math.min(lo, v); hi = Math.max(hi, v); } const sp = Math.max(0.04, hi - lo); lo -= sp * 0.1; hi += sp * 0.15;
+  const grd = ctx.createLinearGradient(0, 0, w, 0); grd.addColorStop(0, '#2f78ff'); grd.addColorStop(1, '#ffd166');
+  ctx.beginPath(); for (let k = 0; k < nS; k += 2) { const x = (1 - (nS - k) / (UI.scopeWin * 1000)) * w, y = h - 6 - (ringAt(k, nS, i) - lo) / (hi - lo) * (h - 12); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  ctx.strokeStyle = grd; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.font = `9px ${MONO}`; ctx.fillStyle = '#5b6476'; ctx.fillText(hi.toFixed(3) + ' V', 6, 11); ctx.fillText(lo.toFixed(3) + ' V', 6, h - 4);
+}
+
+// =====================================================================================
+//  Pointer: picking nodes, drawing light
+// =====================================================================================
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), cardPlane = new THREE.Plane(UP, -CT);
+let downAt = null;
+function setNdc(e) { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); }
+function drawPoint(e) { setNdc(e); const hit = ray.ray.intersectPlane(cardPlane, _v); if (!hit || Math.abs(_v.x) > HALF || Math.abs(_v.z) > HALF) return; ST.trail.push({ x: _v.x / S, y: -_v.z / S, t: sim.t }); if (ST.trail.length > 64) ST.trail.shift(); }
+canvas.addEventListener('pointerdown', e => {
+  downAt = { x: e.clientX, y: e.clientY, t: performance.now() };
+  if (UI.stim === 'draw' && e.isPrimary && e.button === 0) { ST.ptr = e.pointerId; drawPoint(e); }
+});
+canvas.addEventListener('pointermove', e => { if (ST.ptr === e.pointerId) drawPoint(e); });
+addEventListener('pointerup', e => {
+  if (ST.ptr === e.pointerId) ST.ptr = null;
+  if (!downAt || e.target !== canvas) return; const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y); const dt = performance.now() - downAt.t; downAt = null;
+  if (moved > 6 || dt > 600) return;
+  setNdc(e); const hits = ray.intersectObject(pick);
+  if (hits.length) { const i = hits[0].instanceId; openInspector(i); if (UI.stim === 'spot') { UI.spotNode = i; C.spotNode && C.spotNode.set(i); } }
+});
+
+// =====================================================================================
+//  Control panel
+// =====================================================================================
+const pbody = $('#pbody'), C = {};
+function section(title, icon, open = false) { const d = document.createElement('details'); d.className = 'sec'; d.open = open; d.innerHTML = `<summary><span class="si">${ICON[icon] || ''}</span>${title}<span class="chev"></span></summary><div class="sb"></div>`; pbody.appendChild(d); return d.querySelector('.sb'); }
+function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; }
+function slider(par, o) {
+  const d = el(`<div class="ctl"><div class="lr"><label>${o.label}</label><output></output></div><input type="range" min="0" max="1000" step="1"></div>`); par.appendChild(d);
+  const inp = d.querySelector('input'), out = d.querySelector('output');
+  const toT = v => o.log ? Math.log(v / o.min) / Math.log(o.max / o.min) * 1000 : (v - o.min) / (o.max - o.min) * 1000;
+  const toV = t => { let v = o.log ? o.min * Math.pow(o.max / o.min, t / 1000) : o.min + (o.max - o.min) * t / 1000; if (o.step) v = Math.round(v / o.step) * o.step; if (o.snap) v = o.snap(v); return v; };
+  const show = v => { out.textContent = o.fmt ? o.fmt(v) : v; inp.style.setProperty('--p', (inp.value / 10) + '%'); };
+  const api = { set(v) { inp.value = toT(v); show(v); }, el: d };
+  inp.addEventListener('input', () => { const v = toV(+inp.value); show(v); o.onInput(v); });
+  if (o.onChange) inp.addEventListener('change', () => o.onChange(toV(+inp.value)));
+  if (o.hint) d.appendChild(el(`<div class="hint" style="margin-top:4px">${o.hint}</div>`));
+  api.set(o.value); return api;
+}
+function toggle(par, o) {
+  const d = el(`<label class="tg"><span>${o.label}</span><input type="checkbox"><i></i></label>`); par.appendChild(d);
+  const inp = d.querySelector('input'); inp.checked = !!o.value; inp.addEventListener('change', () => o.onChange(inp.checked));
+  if (o.hint) par.appendChild(el(`<div class="hint">${o.hint}</div>`));
+  return { set(v) { inp.checked = !!v; }, el: d };
+}
+function seg(par, o) {
+  const d = el(`<div class="ctl segc">${o.label ? `<div class="lr"><label>${o.label}</label></div>` : ''}<div class="seg">${o.options.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('')}</div></div>`); par.appendChild(d);
+  const bs = [...d.querySelectorAll('button')]; const set = v => bs.forEach(b => b.classList.toggle('on', b.dataset.v === String(v)));
+  bs.forEach(b => b.addEventListener('click', () => { set(b.dataset.v); o.onChange(b.dataset.v); })); set(o.value); return { set, el: d };
+}
+function btns(par, list) { const d = el('<div class="btnrow"></div>'); list.forEach(([t, fn, cls]) => { const b = el(`<button class="btn ${cls || ''}">${t}</button>`); b.onclick = fn; d.appendChild(b); }); par.appendChild(d); return d; }
+function note(par, html) { const d = el(`<div class="hint">${html}</div>`); par.appendChild(d); return d; }
+const showFor = (elm, types) => { elm.dataset.stim = types; };
+function refreshStimVis() { pbody.querySelectorAll('[data-stim]').forEach(e => e.style.display = e.dataset.stim.split(' ').includes(UI.stim) ? '' : 'none'); controls.enableRotate = UI.stim !== 'draw'; }
+const mm = v => (v * 1e3).toFixed(v < 0.01 ? 1 : 0) + ' mm';
+const setP = (k, v, relayout) => { P[k] = v; recompile(relayout); };
+
+function buildPanel() {
+  // ---- topology
+  let s = section('Topology', 'neuron', true);
+  seg(s, { options: [['chain', '6-node chain (hardware build)'], ['tree', '17-node starburst']], value: TOPO, onChange: v => { const q = new URLSearchParams(location.search); if (v === 'tree') q.set('topo', 'tree'); else q.delete('topo'); location.search = q.toString(); } });
+  note(s, CHAIN ? 'One straight dendrite: N1 (soma end) … N6 (tip end), 15 mm apart, 27 kΩ axial links, 1 µF + 100 kΩ leak per node, LDR + 100 kΩ from 5 V. Uno A0–A5 read N1–N6. Bar direction 0° = soma → tip (preferred for N6).' : 'Soma + 4 arms × 4 compartments, 22 kΩ axial. Uno A0–A3 read the tips, A4 the soma.');
+  // ---- stimulus
+  s = section('Stimulus', 'bar', true);
+  C.stim = seg(s, { options: [['bar', 'Bar'], ['rotate', 'Rotate'], ['spot', 'Spot'], ['draw', 'Draw']], value: UI.stim, onChange: v => setStim(v) });
+  C.speed = slider(s, { label: 'Bar speed', min: 20, max: 2560, log: true, value: UI.speed * 1e3, snap: v => v < 100 ? Math.round(v) : Math.round(v / 5) * 5, fmt: v => v.toFixed(0) + ' mm/s', onInput: v => { UI.speed = v / 1e3; updateStats(); } }); showFor(C.speed.el, 'bar');
+  C.dir = slider(s, { label: 'Direction', min: 0, max: 359, step: 1, value: UI.dirDeg, fmt: v => v.toFixed(0) + '° ' + compassName(v), onInput: v => { UI.dirDeg = v; markCompass(); updateStats(); } }); showFor(C.dir.el, 'bar');
+  const cp = el('<div class="compass"></div>'); ['E', 'NE', 'N', 'NW', 'W', 'SW', 'S', 'SE'].forEach((n, k) => { const b = el(`<button data-d="${k * 45}">${n}</button>`); b.onclick = () => { UI.dirDeg = k * 45; C.dir.set(UI.dirDeg); markCompass(); updateStats(); }; cp.appendChild(b); }); s.appendChild(cp); showFor(cp, 'bar');
+  C.mode = seg(s, { label: 'Sweep pattern', options: [['repeat', 'Repeat'], ['pingpong', 'Ping-pong'], ['cycle', '8 directions']], value: UI.sweepMode, onChange: v => { UI.sweepMode = v; } }); showFor(C.mode.el, 'bar');
+  C.width = slider(s, { label: 'Bar width', min: 3, max: 40, step: 0.5, value: UI.width * 1e3, fmt: v => v.toFixed(1) + ' mm', onInput: v => { UI.width = v / 1e3; } }); showFor(C.width.el, 'bar rotate');
+  C.gap = slider(s, { label: 'Rest between sweeps', min: 0.2, max: 3, step: 0.05, value: UI.gap, fmt: v => v.toFixed(2) + ' s', onInput: v => { UI.gap = v; } }); showFor(C.gap.el, 'bar');
+  C.rotV = slider(s, { label: 'Rotation (tangential at r = 37.5 mm)', min: 20, max: 1280, log: true, value: UI.rotV * 1e3, fmt: v => v.toFixed(0) + ' mm/s', onInput: v => { UI.rotV = v / 1e3; } }); showFor(C.rotV.el, 'rotate');
+  C.rotDir = seg(s, { options: [['1', '↺ Counter-clockwise'], ['-1', '↻ Clockwise']], value: '1', onChange: v => { UI.rotSign = +v; } }); showFor(C.rotDir.el, 'rotate');
+  const sel = el(`<div class="ctl"><div class="lr"><label>Spot on node</label></div><select>${Array.from({ length: NN }, (_, i) => `<option value="${i}">${nodeName(i)}</option>`).join('')}</select></div>`); s.appendChild(sel); showFor(sel, 'spot');
+  const sl = sel.querySelector('select'); sl.value = UI.spotNode; sl.onchange = () => { UI.spotNode = +sl.value; }; C.spotNode = { set: v => sl.value = v };
+  C.spotR = slider(s, { label: 'Spot radius', min: 2, max: 20, step: 0.5, value: UI.spotR * 1e3, fmt: v => v.toFixed(1) + ' mm', onInput: v => { UI.spotR = v / 1e3; } }); showFor(C.spotR.el, 'spot');
+  C.spotP = slider(s, { label: 'Flash period (300 ms on)', min: 0.5, max: 4, step: 0.1, value: UI.spotPeriod, fmt: v => v.toFixed(1) + ' s', onInput: v => { UI.spotPeriod = v; } }); showFor(C.spotP.el, 'spot');
+  const sn = note(s, 'Tap any sensor in the 3D view to move the spot there.'); showFor(sn, 'spot');
+  C.brush = slider(s, { label: 'Light brush radius', min: 3, max: 25, step: 0.5, value: UI.brush * 1e3, fmt: v => v.toFixed(1) + ' mm', onInput: v => { UI.brush = v / 1e3; } }); showFor(C.brush.el, 'draw');
+  const dn = note(s, 'Drag one finger (or the mouse) across the card to paint light. Two fingers still pan and zoom.'); showFor(dn, 'draw');
+
+  // ---- simulation
+  s = section('Simulation', 'clock');
+  C.ts = slider(s, { label: 'Time scale (slow motion)', min: 0.02, max: 2, log: true, value: UI.timeScale, fmt: v => v.toFixed(v < 0.1 ? 3 : 2) + '×', onInput: v => { UI.timeScale = v; $('#tsLabel').textContent = fmtTs(v); } });
+  btns(s, [['Play / pause', () => setPlaying(!UI.playing)], ['Step 10 ms', () => stepOnce()], ['Reset state', () => { sim.reset(); ST.phase = 'gap'; ST.phaseT = 0; ST.track = false; rCount = 0; aCount = 0; toast('Circuit discharged to REST'); }]]);
+  C.quality = seg(s, { label: 'Render quality', options: [['auto', 'Auto'], ['high', 'High'], ['low', 'Battery']], value: UI.quality, onChange: v => { UI.quality = v; applyQuality(); } });
+  note(s, 'Explicit Euler, Δt = 0.25 ms, sub-stepped every frame: the same integrator as <span class="mono">sim/hw.py</span>.');
+
+  // ---- light & LDR
+  s = section('Light & LDRs', 'light');
+  C.Eon = slider(s, { label: 'Bar illuminance', min: 10, max: 2000, log: true, value: P.E_on, fmt: v => v.toFixed(0) + ' lx', onInput: v => setP('E_on', v) });
+  C.Eoff = slider(s, { label: 'Dark screen', min: 0.05, max: 50, log: true, value: P.E_off, fmt: v => v.toFixed(2) + ' lx', onInput: v => setP('E_off', v) });
+  C.Ecov = slider(s, { label: 'Covered (taped) LDR', min: 0.001, max: 1, log: true, value: P.E_cover, fmt: v => v.toFixed(3) + ' lx', onInput: v => setP('E_cover', v) });
+  C.ap = slider(s, { label: 'LDR aperture', min: 1, max: 10, step: 0.5, value: P.aperture * 1e3, fmt: v => v.toFixed(1) + ' mm', onInput: v => setP('aperture', v / 1e3) });
+  C.R10 = slider(s, { label: 'LDR resistance at 10 lx', min: 1e3, max: 100e3, log: true, value: P.R10, fmt: fmtR, onInput: v => setP('R10', v) });
+  C.gamma = slider(s, { label: 'LDR slope γ', min: 0.3, max: 1.2, step: 0.01, value: P.gamma, fmt: v => v.toFixed(2), onInput: v => setP('gamma', v) });
+  C.ton = slider(s, { label: 'τ on (light rising)', min: 1, max: 200, log: true, value: P.tau_on * 1e3, fmt: v => v.toFixed(1) + ' ms', onInput: v => setP('tau_on', v / 1e3) });
+  C.toff = slider(s, { label: 'τ off (light falling)', min: 1, max: 200, log: true, value: P.tau_off * 1e3, fmt: v => v.toFixed(1) + ' ms', onInput: v => setP('tau_off', v / 1e3) });
+  C.ideal = toggle(s, { label: 'Ideal LDR (instant response)', value: P.idealLDR, onChange: v => setP('idealLDR', v) });
+  note(s, 'CdS model: R = R₁₀·(E / 10 lx)<sup>−γ</sup>, first-order lag with separate rise and fall times.');
+
+  // ---- circuit
+  s = section('Circuit values', 'wave');
+  C.C = slider(s, { label: 'Compartment C', min: 0.1e-6, max: 10e-6, log: true, value: P.C, fmt: fmtC, onInput: v => setP('C', v) });
+  C.Rleak = slider(s, { label: 'R leak (to REST)', min: 10e3, max: 1e6, log: true, value: P.Rleak, fmt: fmtR, onInput: v => setP('Rleak', v) });
+  C.Rax = slider(s, { label: 'R axial', min: 1e3, max: 220e3, log: true, value: P.Rax, fmt: fmtR, onInput: v => setP('Rax', v) });
+  C.Rs = slider(s, { label: 'R series (LDR → node)', min: 10e3, max: 1e6, log: true, value: P.Rs, fmt: fmtR, onInput: v => setP('Rs', v) });
+  C.VREST = slider(s, { label: 'REST rail', min: 0, max: 2.5, step: 0.01, value: P.VREST, fmt: v => v.toFixed(2) + ' V', onInput: v => setP('VREST', v) });
+  C.VCC = slider(s, { label: 'Supply', min: 3, max: 9, step: 0.1, value: P.VCC, fmt: v => v.toFixed(1) + ' V', onInput: v => setP('VCC', v) });
+  s.appendChild(el('<div class="readouts" id="derived"></div>'));
+
+  // ---- tolerance
+  s = section('Tolerances · Monte Carlo', 'dice');
+  C.tolPreset = seg(s, { options: [['film', 'Film C, matched'], ['ceramic', 'Ceramic, unmatched'], ['elec', 'Electrolytic']], value: 'ceramic', onChange: v => { const T = { film: { R: .03, C: .03, LDR: .10, gamma: .03, tau: .1 }, ceramic: { R: .03, C: .05, LDR: .30, gamma: .07, tau: .2 }, elec: { R: .03, C: .10, LDR: .30, gamma: .07, tau: .2 } }[v]; Object.assign(UI.tol, T); ['R', 'C', 'LDR', 'gamma', 'tau'].forEach(k => C['tol' + k].set(UI.tol[k] * 100)); } });
+  [['R', 'Resistors σ', 15], ['C', 'Capacitors σ', 30], ['LDR', 'LDR R₁₀ (log-normal σ)', 60], ['gamma', 'LDR γ σ', 20], ['tau', 'LDR τ σ', 50]].forEach(([k, lab, mx]) => { C['tol' + k] = slider(s, { label: lab, min: 0, max: mx, step: 0.5, value: UI.tol[k] * 100, fmt: v => v.toFixed(1) + ' %', onInput: v => { UI.tol[k] = v / 100; } }); });
+  btns(s, [['Rebuild with random tolerances', () => rebuildRandom(), 'primary']]);
+  btns(s, [['Restore ideal parts', () => { factors = unitFactors(); recompile(); buildInfo(); toast('Ideal (nominal) parts restored'); }]]);
+  s.appendChild(el('<div class="hint" id="buildInfo">Ideal build: every part exactly nominal.</div>'));
+
+  // ---- inhibition
+  s = section('Inhibition · CD4066 switches', 'chip');
+  SW.forEach((w, j) => { const r = el(`<div class="swrow"><span class="led" id="led${j}"></span></div>`); s.appendChild(r); C['sw' + w.key] = toggle(r, { label: `${w.name} <span class="mono" style="color:var(--dim);font-size:10.5px">${w.desc}</span>`, value: P.sw[w.key], onChange: v => { P.sw[w.key] = v; recompile(); $('#led' + j).classList.toggle('on', v); } }); });
+  C.Rsh = slider(s, { label: 'Switch path resistance', min: 200, max: 100e3, log: true, value: P.Rshunt, fmt: fmtR, onInput: v => setP('Rshunt', v) });
+  note(s, '10 kΩ series resistor + ~200 Ω switch on-resistance. Shunts near the soma and on the distal dendrite act very differently — try them in the Experiments.');
+
+  // ---- morphology & mods
+  s = section('Morphology & mods', 'spiral');
+  if (CHAIN) note(s, 'Spiral twist, graded R<sub>s</sub>, RC pre-filters and arm covers belong to the 17-node starburst; switch topology above to use them.');
+  else {
+  C.twist = slider(s, { label: 'Spiral twist per compartment', min: 0, max: 40, step: 1, value: P.twist, fmt: v => v.toFixed(0) + '°', onInput: v => setP('twist', v, true) });
+  note(s, 'A "chiral" card: compartment k sits k·twist further round the centre, which makes the cell prefer one sense of rotation.');
+  C.graded = toggle(s, { label: 'Graded R series (100/68/47/33 k) — "democracy"', value: P.gradedRs, onChange: v => setP('gradedRs', v) });
+  C.pref = seg(s, { label: 'RC pre-filter on E and W arms', options: [['off', 'Off'], ['graded', 'Graded'], ['reversed', 'Reversed'], ['uniform', 'Uniform']], value: P.prefilter, onChange: v => setP('prefilter', v) });
+  note(s, 'LDR → 47 k → C<sub>f</sub> to REST → 47 k → node. Graded: 1 µ / 470 n / 220 n / 100 n from soma to tip.');
+  const cov = el('<div class="ctl"><div class="lr"><label>Cover arms (opaque tape)</label></div><div class="chips"></div></div>'); s.appendChild(cov);
+  ARMS.forEach((a, j) => { const b = el(`<div class="chip">${a}</div>`); b.onclick = () => { P.cover[j] = !P.cover[j]; b.classList.toggle('on', P.cover[j]); recompile(); updateCoverTint(); }; cov.querySelector('.chips').appendChild(b); C['cov' + j] = { set: v => b.classList.toggle('on', v) }; });
+  }
+
+  // ---- display
+  s = section('Display', 'eye');
+  C.neuron = toggle(s, { label: 'Abstract neuron view', value: UI.neuron, onChange: v => setNeuron(v) });
+  C.particles = toggle(s, { label: 'Axial current particles', value: UI.particles, onChange: v => { UI.particles = v; } });
+  C.labels = toggle(s, { label: 'Live tip labels', value: UI.labels, onChange: v => { UI.labels = v; } });
+  C.autoRot = toggle(s, { label: 'Slow camera orbit', value: UI.autoRotate, onChange: v => { UI.autoRotate = v; } });
+  C.bloom = slider(s, { label: 'Glow (bloom)', min: 0, max: 2, step: 0.05, value: UI.bloom, fmt: v => v.toFixed(2), onInput: v => { UI.bloom = v; bloom.strength = v; } });
+  C.adc = toggle(s, { label: 'Scope: Arduino 10-bit quantisation', value: UI.adc, onChange: v => setAdc(v) });
+  C.noise = toggle(s, { label: 'ADC noise (1 LSB rms)', value: UI.adcNoise, onChange: v => { UI.adcNoise = v; } });
+  const cm = el(`<div class="ctl"><div class="lr"><label>Voltage colour map</label><output>dark → lit</output></div><div style="height:8px;border-radius:5px;background:linear-gradient(90deg,${CMAP_STOPS.map(([x, h]) => h + ' ' + x * 100 + '%').join(',')})"></div></div>`); s.appendChild(cm);
+
+  // ---- experiments
+  s = section('Experiments', 'flask');
+  EXPS().forEach(ex => btns(s, [[ex.title, () => openExperiments(ex.id)]]));
+  btns(s, [['Download live sweep log (CSV)', () => downloadCSV('live_sweeps.csv', toCSV(sweepLog))]]);
+
+  // ---- reset all
+  const r = el('<div style="padding:14px 6px 4px"></div>'); pbody.appendChild(r);
+  btns(r, [['Reset everything to nominal', () => resetAll()]]);
+  refreshStimVis(); markCompass(); updateDerived(); buildInfo();
+}
+function compassName(d) { return ['E', 'NE', 'N', 'NW', 'W', 'SW', 'S', 'SE'][Math.round(d / 45) % 8]; }
+function markCompass() { document.querySelectorAll('.compass button').forEach(b => b.classList.toggle('on', +b.dataset.d === UI.dirDeg)); }
+function fmtTs(v) { return (v < 0.1 ? v.toFixed(2) : v.toFixed(2).replace(/0$/, '')) + '×'; }
+function setStim(v) { UI.stim = v; C.stim.set(v); ST.trail = []; ST.phase = 'gap'; ST.phaseT = 0; ST.track = false; refreshStimVis(); updateStats(); }
+function setNeuron(v) { UI.neuron = v; C.neuron && C.neuron.set(v); $('#bMorph').classList.toggle('on', v); $('#bMorph').innerHTML = ICON.neuron + `<span class="lbl">${v ? 'Hardware view' : 'Neuron view'}</span>`; }
+function setAdc(v) { UI.adc = v; C.adc && C.adc.set(v); $('#bAdc').classList.toggle('on', v); }
+function setPlaying(v) { UI.playing = v; $('#bPlay').innerHTML = v ? ICON.pause : ICON.play; $('#runDot').classList.toggle('paused', !v); }
+function stepOnce() { setPlaying(false); advance(0.01); }
+function updateCoverTint() { if (CHAIN) return; for (let i = 1; i < NN; i++) { const a = (i - 1) >> 2; I.ldrTop.setColorAt(i, tmpC.set(P.cover[a] ? 0x151515 : 0xffffff)); } I.ldrTop.instanceColor.needsUpdate = true; }
+function updateDerived() {
+  const d = $('#derived'); if (!d) return;
+  const Rd = 1 / gOfE(P.E_off, P.R10, P.gamma), G = 1 / P.Rleak + 1 / (P.Rs + Rd), tau = P.C / G, lam = 1 / Math.sqrt(P.Rax * G);
+  d.innerHTML = `<div class="ro"><small>τ compartment</small><b>${(tau * 1e3).toFixed(0)} ms</b></div><div class="ro"><small>λ (compartments)</small><b>${lam.toFixed(2)}</b></div><div class="ro"><small>Rest / lit</small><b>${Vd.toFixed(2)}/${Vl.toFixed(2)}</b></div>`;
+}
+function rebuildRandom() {
+  UI.seed = (UI.seed * 1103515245 + 12345) >>> 0 || 7; factors = randomFactors(UI.tol, UI.seed); recompile(); buildInfo(); toast('Rebuilt the board with random part tolerances');
+}
+function buildInfo() {
+  const b = $('#buildInfo'); if (!b) return; const f = factors; const sp = a => { let lo = 9, hi = 0; for (const v of a) { lo = Math.min(lo, v); hi = Math.max(hi, v); } return `${((lo - 1) * 100).toFixed(0)}…+${((hi - 1) * 100).toFixed(0)} %`; };
+  const ideal = [...f.R10].every(v => v === 1) && [...f.C].every(v => v === 1);
+  b.innerHTML = ideal ? 'Ideal build: every part exactly nominal.' : `Build #${UI.seed % 10000}: LDR R₁₀ ${sp(f.R10)} · C ${sp(f.C)} · R<sub>ax</sub> ${sp(f.Rax)}. Tap a sensor to see its actual values.`;
+}
+function resetAll() {
+  Object.assign(P, DEFAULTS()); factors = unitFactors();
+  C.Eon.set(P.E_on); C.Eoff.set(P.E_off); C.Ecov.set(P.E_cover); C.ap.set(P.aperture * 1e3); C.R10.set(P.R10); C.gamma.set(P.gamma); C.ton.set(P.tau_on * 1e3); C.toff.set(P.tau_off * 1e3); C.ideal.set(false);
+  C.C.set(P.C); C.Rleak.set(P.Rleak); C.Rax.set(P.Rax); C.Rs.set(P.Rs); C.VREST.set(P.VREST); C.VCC.set(P.VCC); C.Rsh.set(P.Rshunt); C.twist?.set(0); C.graded?.set(false); C.pref?.set('off');
+  SW.forEach((w, j) => { C['sw' + w.key].set(false); $('#led' + j).classList.remove('on'); }); ARMS.forEach((_, j) => C['cov' + j]?.set(false));
+  UI.speed = 0.48; UI.dirDeg = 0; UI.width = 0.015; C.speed.set(480); C.dir.set(0); C.width.set(15); markCompass();
+  recompile(true); updateCoverTint(); buildInfo(); toast('Everything reset to the nominal build');
+}
+
+// =====================================================================================
+//  Experiments
+// =====================================================================================
+const REF = {"speeds":[20.0,40.0,80.0,120.0,160.0,240.0,320.0,480.0,640.0,960.0,1280.0,2560.0],"E4":[0.0044,0.0084,0.0258,0.0521,0.0779,0.1071,0.1133,0.1136,0.1054,0.0887,0.0755,0.0474],"pref":[285.0,279.8,276.8,284.3,293.8,309.0,315.6,313.4,304.2,283.7,266.0,218.5],"null":[282.6,275.1,262.9,256.1,251.4,249.2,251.4,249.5,246.2,237.5,228.7,198.7],"inh":{"none":{"pref":313.4,"null":249.5,"dsi":0.1136,"W4":0.1136},"distal shunt (E2 to REST)":{"pref":306.0,"null":273.2,"dsi":0.0567,"W4":0.1122},"somatic shunt":{"pref":321.5,"null":264.2,"dsi":0.0979,"W4":0.0979},"tip shunt (E4 to REST)":{"pref":140.9,"null":110.6,"dsi":0.1206,"W4":0.1136},"distal hyperpolarising (E2 to GND)":{"pref":336.0,"null":300.3,"dsi":0.0562,"W4":0.1136}},"dem":{"uniform":[43.0,24.3,14.7,10.5],"graded":[38.6,35.7,31.1,28.3]},"rot":{"v":[40.0,80.0,160.0,320.0,640.0,1280.0],"t0":[0.0,0.0,-0.0,0.0,0.0,0.0004],"t20":[0.0241,0.0681,0.0988,0.0647,0.0867,0.1365]}};
+const SPEEDS = [20, 40, 80, 120, 160, 240, 320, 480, 640, 960, 1280, 2560];
+const EXPERIMENTS = [
+  { id: 'speed', title: 'DSI vs bar speed', desc: 'Sweeps the bar both ways at 12 speeds (20–2560 mm/s) and computes each end\'s direction selectivity index.', cost: '24–48 passes' },
+  { id: 'prefnull', title: 'Preferred vs null traces', desc: 'Outward (preferred for E4) and inward (null) sweeps at the current bar speed. Shows the E4, W4 and soma traces side by side.', cost: '2 passes' },
+  { id: 'tuning', title: 'Direction tuning (16 directions)', desc: 'Peak of each tip for 16 bar directions at the current speed — the polar tuning curve. Also fills the live polar plot.', cost: '16 passes' },
+  { id: 'inhib', title: 'Inhibition placement', desc: 'Pref/null E4 peaks and DSI with no switch, distal shunt, somatic shunt, tip shunt and distal hyperpolarising switch.', cost: '10 passes' },
+  { id: 'rotation', title: 'Rotation selectivity: spiral vs straight', desc: 'A bar rotating through the centre, both senses, 6 speeds. Straight arms cannot tell CW from CCW; a twisted card can.', cost: '24 runs' },
+  { id: 'democracy', title: 'Synaptic democracy', desc: 'Soma response to a spot on E1…E4 with uniform vs graded series resistors, plus what grading costs in DSI.', cost: '8 spots + 48 passes' },
+  { id: 'mc', title: 'Tolerance Monte Carlo', desc: '60 random builds with the tolerance settings from the panel. Distribution of E4 DSI and the paired E/W average.', cost: '120 passes' },
+];
+const EXPS = () => CHAIN ? EXPERIMENTS.filter(e => ['speed', 'prefnull', 'inhib', 'mc'].includes(e.id)) : EXPERIMENTS;
+let expCancel = false;
+const sleep0 = () => new Promise(r => setTimeout(r, 0));
+const clone = o => structuredClone(o);
+function cfg(over = {}, fac = factors) { const p = clone(P); for (const k in over) { if (k === 'sw') p.sw = Object.assign({ distal: false, soma: false, tip: false, hyper: false }, over.sw); else p[k] = over[k]; } return compile(p, fac); }
+async function runExperiment(id, prog) {
+  let done = 0, total = 1, last = performance.now();
+  const tick = async () => { done++; prog(done / total); if (performance.now() - last > 40) { await sleep0(); last = performance.now(); } if (expCancel) throw new Error('cancelled'); };
+  const v = UI.speed, E4 = TIPS[0], W4 = CHAIN ? 0 : idx(2, 4), N4 = idx(1, 4), S4 = idx(3, 4), nE = nodeName(E4), nW = nodeName(W4);
+  if (id === 'speed') {
+    const c = cfg(); const dirs = CHAIN ? [0, 180] : [0, 90, 180, 270]; total = SPEEDS.length * dirs.length; const rows = [];
+    for (const sp of SPEEDS) { const pk = {}; for (const d of dirs) { pk[d] = runPass(c, { theta: d * Math.PI / 180, v: sp / 1e3 }).peak; await tick(); }
+      const r = { v: sp }; TIPS.forEach((n, a) => { const pd = TIP_ANG[a], nd = (pd + 180) % 360; r[nodeName(n)] = dsi(pk[pd][n], pk[nd][n]); });
+      r.tip_pref_mV = pk[0][E4] * 1e3; r.tip_null_mV = pk[180][E4] * 1e3; rows.push(r); }
+    const best = rows.reduce((a, b) => b[nE] > a[nE] ? b : a);
+    const refS = CHAIN ? [] : [{ name: 'paper E4', color: '#ffffff', dash: [5, 4], x: REF.speeds, y: REF.E4, width: 1.2 }];
+    const refP = CHAIN ? [] : [{ name: 'paper pref', color: '#ff7a59', dash: [4, 4], width: 1, x: REF.speeds, y: REF.pref }, { name: 'paper null', color: '#6fe3ff', dash: [4, 4], width: 1, x: REF.speeds, y: REF.null }];
+    return { title: 'DSI vs bar speed', summary: `${nE} direction selectivity peaks at <b class="mono">${best[nE].toFixed(3)}</b> near <b class="mono">${best.v} mm/s</b> (preferred ${best.tip_pref_mV.toFixed(0)} mV vs null ${best.tip_null_mV.toFixed(0)} mV above rest). Selectivity vanishes when the bar is so slow that every compartment settles, and when it is so fast that charge has no time to spread.${CHAIN ? ' ' + nW + ' (soma end) shows the mirror preference.' : " The dashed line is the paper's nominal Python result."}`,
+      charts: [{ title: 'DSI per end / tip', o: { logX: true, xlabel: 'bar speed (mm/s)', ylabel: 'DSI', xticks: [20, 80, 320, 1280], zero: true, series: [...TIPS.map((n, a) => ({ name: nodeName(n), color: tipColor(a), x: SPEEDS, y: rows.map(r => r[nodeName(n)]) })), ...refS] } },
+        { title: `${nE} peak above rest`, o: { logX: true, xlabel: 'bar speed (mm/s)', ylabel: 'mV', xticks: [20, 80, 320, 1280], series: [{ name: 'preferred (outward)', color: '#ff7a59', x: SPEEDS, y: rows.map(r => r.tip_pref_mV) }, { name: 'null (inward)', color: '#6fe3ff', x: SPEEDS, y: rows.map(r => r.tip_null_mV) }, ...refP] } }],
+      table: { head: ['speed mm/s', ...TIPS.map(nodeName), `${nE} pref mV`, `${nE} null mV`], rows: rows.map(r => [r.v, ...TIPS.map(n => r[nodeName(n)].toFixed(4)), r.tip_pref_mV.toFixed(1), r.tip_null_mV.toFixed(1)]) },
+      csv: { name: 'dsi_vs_speed.csv', rows } };
+  }
+  if (id === 'prefnull') {
+    const c = cfg(); total = 2; const nodes = [E4, W4, CHAIN ? 2 : 0];
+    const a = runPass(c, { theta: 0, v, recordNodes: nodes }); await tick(); const b = runPass(c, { theta: Math.PI, v, recordNodes: nodes }); await tick();
+    const ser = (r, j, base) => r.rec[j].map(V => (V - base) * 1e3);
+    const d = dsi(a.peak[E4], b.peak[E4]);
+    const rows = a.t.map((t, k) => ({ t_s: +t.toFixed(4), E4_out_mV: (a.rec[0][k] - a.base[E4]) * 1e3, E4_in_mV: (b.rec[0][k] - b.base[E4]) * 1e3, W4_out_mV: (a.rec[1][k] - a.base[W4]) * 1e3, W4_in_mV: (b.rec[1][k] - b.base[W4]) * 1e3, soma_out_mV: (a.rec[2][k] - a.base[0]) * 1e3, soma_in_mV: (b.rec[2][k] - b.base[0]) * 1e3 }));
+    return { title: `Preferred vs null at ${(v * 1e3).toFixed(0)} mm/s`, summary: `Bar moving <b>${CHAIN ? 'soma → tip' : 'east'}</b> (outward for ${nE}): ${nE} peaks at <b class="mono">${(a.peak[E4] * 1e3).toFixed(1)} mV</b>. Moving <b>${CHAIN ? 'tip → soma' : 'west'}</b> (inward): <b class="mono">${(b.peak[E4] * 1e3).toFixed(1)} mV</b>. DSI<sub>${nE}</sub> = <b class="mono">${d.toFixed(4)}</b>. ${nW} shows the mirror image${CHAIN ? '' : ', and the soma barely cares about direction'}.`,
+      charts: [{ title: `${nE} and ${nW}, V − rest`, o: { xlabel: 'time since bar entered (s)', ylabel: 'mV', series: [{ name: `${nE} outward`, color: '#ff7a59', x: a.t, y: ser(a, 0, a.base[E4]) }, { name: `${nE} inward`, color: '#ff7a59', dash: [5, 4], x: b.t, y: ser(b, 0, b.base[E4]) }, { name: `${nW} outward bar`, color: '#5ee6c8', x: a.t, y: ser(a, 1, a.base[W4]) }, { name: `${nW} inward bar`, color: '#5ee6c8', dash: [5, 4], x: b.t, y: ser(b, 1, b.base[W4]) }] } },
+        { title: `${nodeName(nodes[2])}, V − rest`, o: { xlabel: 'time since bar entered (s)', ylabel: 'mV', series: [{ name: 'eastward', color: '#f2f4f8', x: a.t, y: ser(a, 2, a.base[0]) }, { name: 'westward', color: '#a78bfa', dash: [5, 4], x: b.t, y: ser(b, 2, b.base[0]) }] } }],
+      csv: { name: 'pref_null_traces.csv', rows } };
+  }
+  if (id === 'tuning') {
+    const c = cfg(); total = 16; const data = [];
+    for (let k = 0; k < 16; k++) { const r = runPass(c, { theta: k * Math.PI / 8, v }); data.push(TIPS.map(i => r.peak[i])); await tick(); }
+    polarData.splice(0, 16, ...data); polarSpeed = v; updateDsiRow();
+    const rows = data.map((d, k) => ({ deg: k * 22.5, E4_mV: d[0] * 1e3, N4_mV: d[1] * 1e3, W4_mV: d[2] * 1e3, S4_mV: d[3] * 1e3 }));
+    const ds = [0, 1, 2, 3].map(a => dsi(data[a * 4][a], data[(a * 4 + 8) % 16][a]));
+    return { title: `Direction tuning at ${(v * 1e3).toFixed(0)} mm/s`, summary: `Each tip responds most to motion pointing <b>out</b> along its own arm. DSI: ${CH.slice(0, 4).map((ch, a) => `${ch.name} <b class="mono">${ds[a].toFixed(3)}</b>`).join(' · ')}. The live polar plot now holds this tuning curve.`,
+      charts: [{ title: 'Tip peak above rest vs bar direction', polar: data }], csv: { name: 'direction_tuning.csv', rows } };
+  }
+  if (id === 'inhib') {
+    const conds = [['none', {}], ['distal shunt (E2 to REST)', { distal: true }], ['somatic shunt', { soma: true }], ['tip shunt (E4 to REST)', { tip: true }], ['distal hyperpolarising (E2 to GND)', { hyper: true }]];
+    total = conds.length * 2; const rows = [];
+    for (const [nm, sw] of conds) { const c = cfg({ sw }); const a = runPass(c, { theta: 0, v }); await tick(); const b = runPass(c, { theta: Math.PI, v }); await tick();
+      rows.push({ condition: nm, pref_mV: a.peak[E4] * 1e3, null_mV: b.peak[E4] * 1e3, DSI_E4: dsi(a.peak[E4], b.peak[E4]), DSI_W4: dsi(b.peak[W4], a.peak[W4]) }); }
+    const short = ['none', 'distal shunt', 'somatic shunt', 'tip shunt', 'distal hyperpol'];
+    return { title: `Inhibition placement at ${(v * 1e3).toFixed(0)} mm/s`, summary: CHAIN ? `${nE} DSI: none ${rows[0].DSI_E4.toFixed(3)}, distal shunt on ${nodeName(SWNODE.distal)} ${rows[1].DSI_E4.toFixed(3)}, soma-end shunt ${rows[2].DSI_E4.toFixed(3)}, tip shunt ${rows[3].DSI_E4.toFixed(3)}, hyperpolarising ${rows[4].DSI_E4.toFixed(3)}. ${nW} (soma end, mirror preference) DSI alongside.` : `A shunt on the <b>distal dendrite</b> (E2) halves E4's selectivity (DSI ${rows[1].DSI_E4.toFixed(3)} vs ${rows[0].DSI_E4.toFixed(3)}) while the far W4 tip is untouched (${rows[1].DSI_W4.toFixed(3)}): inhibition acts locally on one dendrite. A shunt at the <b>tip</b> shrinks the response but keeps its selectivity.`,
+      charts: [{ title: `${nE} peak above rest (mV)`, o: { bars: { cats: short, groups: [{ name: 'preferred', color: '#ff7a59', vals: rows.map(r => r.pref_mV) }, { name: 'null', color: '#6fe3ff', vals: rows.map(r => r.null_mV) }] }, ylabel: 'mV' } },
+        { title: 'DSI', o: { bars: { cats: short, groups: [{ name: nE, color: '#ffd166', vals: rows.map(r => r.DSI_E4) }, { name: nW, color: '#5ee6c8', vals: rows.map(r => r.DSI_W4) }, ...(CHAIN ? [] : [{ name: 'paper E4', color: 'rgba(255,255,255,.35)', vals: conds.map(([nm]) => REF.inh[nm].dsi) }])] }, ylabel: 'DSI' } }],
+      table: { head: ['condition', 'pref mV', 'null mV', 'DSI E4', 'DSI W4'], rows: rows.map(r => [r.condition, r.pref_mV.toFixed(1), r.null_mV.toFixed(1), r.DSI_E4.toFixed(4), r.DSI_W4.toFixed(4)]) },
+      csv: { name: 'inhibition.csv', rows } };
+  }
+  if (id === 'rotation') {
+    const vt = [40, 80, 160, 320, 640, 1280], tw = P.twist > 0 ? P.twist : 20; total = vt.length * 4; const rows = [];
+    for (const tws of [0, tw]) { const c = cfg({ twist: tws }); for (const s of vt) { const om = s / 1e3 / 0.0375; const a = runRotation(c, om); await tick(); const b = runRotation(c, -om); await tick(); const d = TIPS.map(i => dsi(a[i], b[i])); rows.push({ twist_deg: tws, v_tangential_mm_s: s, DSI_E4: d[0], DSI_N4: d[1], DSI_W4: d[2], DSI_S4: d[3], DSI_mean: d.reduce((p, q) => p + q, 0) / 4 }); } }
+    const r0 = rows.filter(r => r.twist_deg === 0), r1 = rows.filter(r => r.twist_deg === tw), b1 = r1.reduce((a, b) => Math.abs(b.DSI_mean) > Math.abs(a.DSI_mean) ? b : a);
+    return { title: 'Rotation selectivity', summary: `Rotation DSI = (modulation for CCW − CW)/(sum) at each tip. With <b>straight arms</b> it is zero by symmetry (max |DSI| ${Math.max(...r0.map(r => Math.abs(r.DSI_mean))).toExponential(1)}). With a <b>${tw}° spiral</b> the card prefers one sense of rotation: mean DSI up to <b class="mono">${b1.DSI_mean.toFixed(3)}</b> at ${b1.v_tangential_mm_s} mm/s.`,
+      charts: [{ title: 'Mean tip rotation DSI (CCW preferred > 0)', o: { logX: true, xticks: vt, xlabel: 'tangential speed at r = 37.5 mm (mm/s)', ylabel: 'DSI', zero: true, series: [{ name: 'straight (0°)', color: '#6fe3ff', x: vt, y: r0.map(r => r.DSI_mean) }, { name: `spiral (${tw}°)`, color: '#ffc56e', x: vt, y: r1.map(r => r.DSI_mean) }, { name: 'paper 20°', color: '#ffffff', dash: [5, 4], width: 1, x: REF.rot.v, y: REF.rot.t20 }] } }],
+      table: { head: ['twist', 'mm/s', 'E4', 'N4', 'W4', 'S4', 'mean'], rows: rows.map(r => [r.twist_deg + '°', r.v_tangential_mm_s, r.DSI_E4.toFixed(4), r.DSI_N4.toFixed(4), r.DSI_W4.toFixed(4), r.DSI_S4.toFixed(4), r.DSI_mean.toFixed(4)]) },
+      csv: { name: 'rotation.csv', rows } };
+  }
+  if (id === 'democracy') {
+    const cu = cfg({ gradedRs: false }), cg = cfg({ gradedRs: true }); total = 8 + SPEEDS.length * 4; const spots = [];
+    for (let k = 1; k <= 4; k++) { spots.push({ node: 'E' + k, uniform_mV: runSpot(cu, idx(0, k)) * 1e3 }); await tick(); spots[k - 1].graded_mV = runSpot(cg, idx(0, k)) * 1e3; await tick(); }
+    const du = [], dg = [];
+    for (const sp of SPEEDS) { let a = runPass(cu, { theta: 0, v: sp / 1e3 }).peak[E4]; await tick(); let b = runPass(cu, { theta: Math.PI, v: sp / 1e3 }).peak[E4]; await tick(); du.push(dsi(a, b)); a = runPass(cg, { theta: 0, v: sp / 1e3 }).peak[E4]; await tick(); b = runPass(cg, { theta: Math.PI, v: sp / 1e3 }).peak[E4]; await tick(); dg.push(dsi(a, b)); }
+    const ratio = s => (s[3] / s[0]);
+    return { title: 'Synaptic democracy', summary: `With equal 100 k series resistors, a spot on the far E4 moves the soma only <b class="mono">${(ratio(spots.map(s => s.uniform_mV)) * 100).toFixed(0)}%</b> as much as a spot on E1. Grading R<sub>s</sub> 100/68/47/33 k lifts that to <b class="mono">${(ratio(spots.map(s => s.graded_mV)) * 100).toFixed(0)}%</b> — every input gets a fairer vote at the soma — but the tips become stronger relative to their neighbours and peak DSI falls to ${Math.max(...dg).toFixed(3)} from ${Math.max(...du).toFixed(3)}.`,
+      charts: [{ title: 'Soma response to a 300 ms spot (mV)', o: { bars: { cats: ['E1', 'E2', 'E3', 'E4'], groups: [{ name: 'uniform Rs', color: '#6fe3ff', vals: spots.map(s => s.uniform_mV) }, { name: 'graded Rs', color: '#ffc56e', vals: spots.map(s => s.graded_mV) }] }, ylabel: 'mV' } },
+        { title: 'E4 DSI vs speed', o: { logX: true, xticks: [20, 80, 320, 1280], xlabel: 'bar speed (mm/s)', ylabel: 'DSI', series: [{ name: 'uniform', color: '#6fe3ff', x: SPEEDS, y: du }, { name: 'graded', color: '#ffc56e', x: SPEEDS, y: dg }] } }],
+      csv: { name: 'democracy.csv', rows: [...spots, ...SPEEDS.map((s, k) => ({ node: 'DSI@' + s + 'mm/s', uniform_mV: du[k], graded_mV: dg[k] }))] } };
+  }
+  if (id === 'mc') {
+    const N = 60; total = N * 2; const rows = []; let seed = 1000 + (UI.seed % 1000);
+    const tol = Object.values(UI.tol).some(x => x > 0) ? UI.tol : { R: .03, C: .05, LDR: .3, gamma: .07, tau: .2 };
+    for (let n = 0; n < N; n++) { const f = randomFactors(tol, seed + n * 7919); const c = cfg({}, f); const a = runPass(c, { theta: 0, v }); await tick(); const b = runPass(c, { theta: Math.PI, v }); await tick();
+      const dE = dsi(a.peak[E4], b.peak[E4]), dW = dsi(b.peak[W4], a.peak[W4]); rows.push({ build: n + 1, DSI_E4: dE, DSI_W4: dW, EW_mean: (dE + dW) / 2 }); }
+    const q = (arr, p) => { const s = [...arr].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]; };
+    const e = rows.map(r => r.DSI_E4), m = rows.map(r => r.EW_mean);
+    const lo = Math.min(...e, ...m), hi = Math.max(...e, ...m), nb = 16, w = (hi - lo) / nb || 0.01; const hist = a => { const h = new Array(nb).fill(0); a.forEach(x => h[Math.min(nb - 1, Math.floor((x - lo) / w))]++); return h; };
+    return { title: `Monte Carlo · ${N} random builds`, summary: `Tolerances σ: R ${(tol.R * 100).toFixed(0)}%, C ${(tol.C * 100).toFixed(0)}%, LDR ${(tol.LDR * 100).toFixed(0)}% (log), γ ${(tol.gamma * 100).toFixed(0)}%, τ ${(tol.tau * 100).toFixed(0)}%. ${nE} DSI: mean <b class="mono">${(e.reduce((a, b) => a + b, 0) / N).toFixed(3)}</b>, 5–95% <b class="mono">${q(e, .05).toFixed(3)} – ${q(e, .95).toFixed(3)}</b>, positive in <b class="mono">${(e.filter(x => x > 0).length / N * 100).toFixed(0)}%</b> of builds. Averaging the paired E and W tips narrows the spread (5th percentile ${q(m, .05).toFixed(3)}).`,
+      charts: [{ title: 'Distribution of DSI across builds', o: { bars: { cats: Array.from({ length: nb }, (_, k) => (lo + (k + 0.5) * w).toFixed(3)), groups: [{ name: `${nE} alone`, color: '#ff7a59', vals: hist(e) }, { name: `${nE}/${nW} paired mean`, color: '#5ee6c8', vals: hist(m) }] }, ylabel: 'builds', xlabel: 'DSI', thinLabels: 4 } }],
+      csv: { name: 'monte_carlo.csv', rows } };
+  }
+}
+function chart(cv, o) {
+  const f = fit(cv); if (!f) return; const { ctx, w, h } = f; ctx.clearRect(0, 0, w, h);
+  const l = 50, r = 12, t = 30, b = 38, W = w - l - r, H = h - t - b;
+  ctx.font = `10px ${MONO}`;
+  if (o.bars) {
+    const { cats, groups } = o.bars; let mx = -1e9, mn = 0; groups.forEach(g => g.vals.forEach(v => { mx = Math.max(mx, v); mn = Math.min(mn, v); })); mx = mx > 0 ? mx * 1.12 : 0.01;
+    const Y = v => t + H - (v - mn) / (mx - mn) * H, st = niceStep(mx - mn, 4);
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let v = Math.ceil(mn / st) * st; v <= mx; v += st) { ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.beginPath(); ctx.moveTo(l, Y(v)); ctx.lineTo(l + W, Y(v)); ctx.stroke(); ctx.fillStyle = '#6b7487'; ctx.fillText(+v.toFixed(4), l - 6, Y(v)); }
+    const cw = W / cats.length, bw = cw * 0.78 / groups.length;
+    cats.forEach((c, i) => { groups.forEach((g, j) => { const v = g.vals[i], x = l + i * cw + cw * 0.11 + j * bw, y0 = Y(0), y1 = Y(v); ctx.fillStyle = g.color; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.roundRect(x + 1, Math.min(y0, y1), bw - 2, Math.max(1, Math.abs(y1 - y0)), 3); ctx.fill(); ctx.globalAlpha = 1; });
+      if (!o.thinLabels || i % o.thinLabels === 0) { ctx.fillStyle = '#8892a6'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; const cx = l + i * cw + cw / 2;
+        if (ctx.measureText(c).width > cw - 4 && c.includes(' ')) { const wds = c.split(' '), half = Math.ceil(wds.length / 2); ctx.fillText(wds.slice(0, half).join(' '), cx, t + H + 4); ctx.fillText(wds.slice(half).join(' '), cx, t + H + 16); } else ctx.fillText(c, cx, t + H + 6); } });
+    legend(ctx, groups, l, 8);
+  } else {
+    const X = o.logX ? v => l + (Math.log(v) - Math.log(o.x0)) / (Math.log(o.x1) - Math.log(o.x0)) * W : v => l + (v - o.x0) / (o.x1 - o.x0) * W;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; o.series.forEach(s => { s.x.forEach(v => { x0 = Math.min(x0, v); x1 = Math.max(x1, v); }); s.y.forEach(v => { y0 = Math.min(y0, v); y1 = Math.max(y1, v); }); });
+    if (o.zero) { y0 = Math.min(y0, 0); } const sp = (y1 - y0) || 1; y0 -= sp * 0.06; y1 += sp * 0.1; o.x0 = x0; o.x1 = x1;
+    const Y = v => t + H - (v - y0) / (y1 - y0) * H, st = niceStep(y1 - y0, 4);
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let v = Math.ceil(y0 / st) * st; v <= y1; v += st) { ctx.strokeStyle = Math.abs(v) < st / 1e3 && o.zero ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.06)'; ctx.beginPath(); ctx.moveTo(l, Y(v)); ctx.lineTo(l + W, Y(v)); ctx.stroke(); ctx.fillStyle = '#6b7487'; ctx.fillText(+v.toFixed(4), l - 6, Y(v)); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    const xt = o.xticks || (() => { const s2 = niceStep(x1 - x0, 5), a = []; for (let v = Math.ceil(x0 / s2) * s2; v <= x1 + 1e-9; v += s2) a.push(+v.toFixed(6)); return a; })();
+    xt.forEach(v => { ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.beginPath(); ctx.moveTo(X(v), t); ctx.lineTo(X(v), t + H); ctx.stroke(); ctx.fillStyle = '#6b7487'; ctx.fillText(v, X(v), t + H + 6); });
+    ctx.save(); ctx.beginPath(); ctx.rect(l, t - 2, W, H + 4); ctx.clip();
+    o.series.forEach(s => { ctx.beginPath(); s.x.forEach((xv, k) => { const px = X(xv), py = Y(s.y[k]); k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.setLineDash(s.dash || []); ctx.strokeStyle = s.color; ctx.lineWidth = s.width || 2; ctx.lineJoin = 'round'; ctx.stroke(); ctx.setLineDash([]);
+      if (!s.dash && s.x.length < 30) { ctx.fillStyle = s.color; s.x.forEach((xv, k) => { ctx.beginPath(); ctx.arc(X(xv), Y(s.y[k]), 2.6, 0, 7); ctx.fill(); }); } });
+    ctx.restore();
+    legend(ctx, o.series, l, 8);
+  }
+  ctx.fillStyle = '#6b7487'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; if (o.xlabel) ctx.fillText(o.xlabel, l + W / 2, h - 2);
+  ctx.save(); ctx.translate(11, t + H / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; if (o.ylabel) ctx.fillText(o.ylabel, 0, 0); ctx.restore();
+}
+function legend(ctx, items, x, y) { ctx.font = `10.5px ${FONT}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; items.forEach(s => { ctx.strokeStyle = ctx.fillStyle = s.color; ctx.setLineDash(s.dash || []); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y + 6); ctx.lineTo(x + 14, y + 6); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#c3cad8'; ctx.fillText(s.name, x + 18, y + 6); x += ctx.measureText(s.name).width + 32; }); }
+function toCSV(rows) { if (!rows.length) return ''; const k = Object.keys(rows[0]); return k.join(',') + '\n' + rows.map(r => k.map(c => typeof r[c] === 'number' ? +r[c].toPrecision(7) : '"' + String(r[c]).replace(/"/g, '""') + '"').join(',')).join('\n') + '\n'; }
+function downloadCSV(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+
+const modal = $('#modal'), mcard = modal.querySelector('.mcard');
+function closeModal() { expCancel = true; modal.classList.add('hidden'); }
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+function openExperiments(runId) {
+  if (isPhone) document.body.classList.remove('popen');
+  modal.classList.remove('hidden');
+  mcard.innerHTML = `<div class="mhead"><span class="si" style="color:var(--accent)">${ICON.flask}</span><h2>Experiments</h2><button class="ib" id="mClose">${ICON.close}</button></div>
+    <div class="mbody"><p class="summary">Each experiment runs the same circuit model you are looking at — <b>including every change</b> you made in the panel (part values, switches, twist, tolerances) — headlessly at Δt = 0.25 ms, exactly like <span class="mono">sim/hw.py</span>. Current bar speed: <span class="mono">${(UI.speed * 1e3).toFixed(0)} mm/s</span>.</p>
+    <div class="egrid">${EXPS().map(e => `<div class="ecard" data-id="${e.id}"><h4>${e.title}</h4><p>${e.desc}</p><div class="meta">${e.cost}</div></div>`).join('')}</div></div>`;
+  $('#mClose').onclick = closeModal;
+  mcard.querySelectorAll('.ecard').forEach(c => c.onclick = () => startExperiment(c.dataset.id));
+  if (runId) startExperiment(runId);
+}
+async function startExperiment(id) {
+  const ex = EXPERIMENTS.find(e => e.id === id); expCancel = false;
+  mcard.innerHTML = `<div class="mhead"><button class="ib" id="mBack" title="All experiments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${ex.title}</h2><button class="ib" id="mClose">${ICON.close}</button></div>
+    <div class="mbody"><div class="mono" style="font-size:11px;color:var(--muted)" id="mStat">Running… ${ex.cost}</div><div class="prog"><i id="mProg"></i></div><div id="mRes"></div></div><div class="mfoot" id="mFoot" style="display:none"></div>`;
+  $('#mClose').onclick = closeModal; $('#mBack').onclick = () => { expCancel = true; openExperiments(); };
+  const t0 = performance.now(); let res;
+  try { res = await runExperiment(id, p => { const e = $('#mProg'); if (e) e.style.width = (p * 100).toFixed(1) + '%'; }); } catch (e) { if (e.message !== 'cancelled') { $('#mStat').textContent = 'Error: ' + e.message; console.error(e); } return; }
+  lastResult = res;
+  $('#mStat').textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(2)} s`;
+  const out = $('#mRes'); out.innerHTML = `<p class="summary">${res.summary}</p><div class="rgrid ${res.charts.length === 1 ? 'one' : ''}">${res.charts.map((c, k) => `<div class="rchart"><h5>${c.title}</h5><canvas id="rc${k}"></canvas></div>`).join('')}</div>` +
+    (res.table ? `<table class="rt"><tr>${res.table.head.map(hh => `<th>${hh}</th>`).join('')}</tr>${res.table.rows.map(rr => `<tr>${rr.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</table>` : '');
+  const draw = () => res.charts.forEach((c, k) => { const cv = $('#rc' + k); if (!cv) return; if (c.polar) { cv.style.height = '300px'; drawPolarOn(cv, c.polar, { pad: 22 }); } else chart(cv, c.o); });
+  requestAnimationFrame(draw); modalRedraw = draw;
+  const foot = $('#mFoot'); foot.style.display = 'flex';
+  foot.innerHTML = ''; const b1 = el('<button class="btn">Run again</button>'); b1.onclick = () => startExperiment(id); const b2 = el(`<button class="btn primary">Download CSV</button>`); b2.onclick = () => downloadCSV(res.csv.name, toCSV(res.csv.rows)); foot.append(b1, b2);
+}
+let lastResult = null, modalRedraw = null;
+
+// =====================================================================================
+//  Guided tour
+// =====================================================================================
+const TOUR = [
+  { v: 'bench', step: 'What it is', h: 'A motion-direction detector made of resistors', p: ['In your retina, <b>starburst amacrine cells</b> help answer one question: which way is that thing moving? Each dendrite responds most when motion runs <b>outward</b>, from the cell body to the dendrite tip.', 'This board rebuilds one with light sensors, resistors and capacitors (6 in a chain on the hardware build, or a full 17-node starburst). Nothing in the signal path computes — the wiring itself does the job.'] },
+  { v: 'tip', step: 'Inputs', h: 'Light is the synapse', p: ['Each ceramic disc with an orange squiggle is a <b>light-dependent resistor</b>. When the bright bar covers it, its resistance falls from about 50 kΩ to about 1 kΩ.', 'Current then flows from the 5 V rail through a 100 kΩ resistor into a <b>1 µF capacitor</b>: one compartment of the dendrite. Its glow shows its voltage.'] },
+  { v: 'top', step: 'The trick', h: 'The cable does the maths', p: ['<b>22 kΩ axial resistors</b> let charge spread slowly between neighbours (time constant ≈ 60 ms). Watch the particles: they follow the current.', 'When the bar moves <b>outward</b>, it lights the tip just as charge from the earlier compartments arrives, so the two add up. Moving <b>inward</b>, the tip is lit first, before that charge arrives. Same light, bigger tip response for outward motion.'] },
+  { v: 'bench', step: 'Readout', h: 'Read it like the lab bench', p: ['The Arduino reads the four tips and the soma on A0–A4 at 100 Hz: that is the <b>scope</b>. The polar plot keeps each tip\'s peak for every sweep direction.', 'Direction selectivity index: <b>DSI = (preferred − null) / (preferred + null)</b>. Expect about +0.11 at 300–500 mm/s.'] },
+  { v: 'bench', step: 'Your turn', h: 'Now change anything', p: ['Open <b>Controls</b> to change any part, flip the CD4066 inhibition switches, twist the arms into a spiral, tape over arms or paint light with your finger. Tap any sensor to inspect it.', '<b>Experiments</b> re-run the paper\'s tests on your modified board, with plots and CSV. <b>Neuron view</b> shows the same live data on an abstract cell.'] },
+];
+let tourI = 0;
+function showTour(i) {
+  tourI = i; const t = TOUR[i], el_ = $('#tour'); el_.classList.remove('hidden');
+  el_.querySelector('.tcard').innerHTML = `<div class="step">${i + 1} / ${TOUR.length} · ${t.step}</div><h3>${t.h}</h3>${t.p.map(x => `<p>${x}</p>`).join('')}
+    <div class="tnav"><div class="dots">${TOUR.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+    <button class="btn" id="tSkip">${i === TOUR.length - 1 ? 'Close' : 'Skip'}</button>${i > 0 ? '<button class="btn" id="tPrev">Back</button>' : ''}${i < TOUR.length - 1 ? '<button class="btn primary" id="tNext">Next</button>' : '<button class="btn primary" id="tDone">Start exploring</button>'}</div>`;
+  goView(t.v);
+  const end = () => { $('#tour').classList.add('hidden'); try { localStorage.setItem('sacTwinTour', '1'); } catch (e) { } goView('bench'); };
+  $('#tSkip').onclick = end; if ($('#tDone')) $('#tDone').onclick = end;
+  if ($('#tNext')) $('#tNext').onclick = () => showTour(i + 1); if ($('#tPrev')) $('#tPrev').onclick = () => showTour(i - 1);
+}
+
+// =====================================================================================
+//  Chrome: toolbar, dock, toast, stats, keyboard, quality
+// =====================================================================================
+let toastT = 0;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
+function updateStats() {
+  const s = UI.stim === 'bar' ? `bar · <b>${(UI.speed * 1e3).toFixed(0)}</b> mm/s · <b>${UI.dirDeg}°</b>` : UI.stim === 'rotate' ? `rotating bar · <b>${(UI.rotV * 1e3).toFixed(0)}</b> mm/s` : UI.stim === 'spot' ? `spot on <b>${nodeName(UI.spotNode)}</b>` : 'draw with light';
+  $('#stStim').innerHTML = s;
+}
+function initChrome() {
+  $('#bPlay').onclick = () => setPlaying(!UI.playing);
+  $('#bStep').innerHTML = ICON.step; $('#bStep').onclick = stepOnce;
+  const TS = [0.05, 0.1, 0.25, 0.5, 1]; $('#bSlow').onclick = () => { const i = TS.findIndex(v => v > UI.timeScale + 1e-9); UI.timeScale = i < 0 ? TS[0] : TS[i]; C.ts.set(UI.timeScale); $('#tsLabel').textContent = fmtTs(UI.timeScale); toast(`Time scale ${fmtTs(UI.timeScale)} real time`); };
+  $('#tsLabel').textContent = fmtTs(UI.timeScale);
+  document.querySelectorAll('#views button').forEach(b => b.onclick = () => goView(b.dataset.v));
+  $('#bMorph').onclick = () => setNeuron(!UI.neuron);
+  $('#bExp').innerHTML = ICON.flask + '<span class="lbl">Experiments</span>'; $('#bExp').onclick = () => openExperiments();
+  $('#bTour').innerHTML = ICON.help; $('#bTour').onclick = () => showTour(0);
+  $('#bPanelClose').innerHTML = ICON.close; $('#bPanelClose').onclick = () => { document.body.classList.remove('popen'); if (!isPhone) document.body.classList.add('pcollapsed'); updateViewOffset(); };
+  $('#fab').innerHTML = ICON.sliders + 'Controls'; $('#fab').onclick = () => { document.body.classList.remove('pcollapsed'); document.body.classList.add('popen'); updateViewOffset(); };
+  $('#bAdc').onclick = () => setAdc(!UI.adc);
+  const WS = [1, 2, 4, 8]; $('#bWin').onclick = () => { UI.scopeWin = WS[(WS.indexOf(UI.scopeWin) + 1) % 4]; $('#bWin').textContent = UI.scopeWin + ' s'; };
+  $('#bPolarClear').onclick = () => { polarData.fill(null); updateDsiRow(); };
+  document.querySelectorAll('#dockTabs button').forEach(b => b.onclick = () => { document.querySelectorAll('#dockTabs button').forEach(x => x.classList.toggle('on', x === b)); $('#dock').classList.toggle('tab-polar', b.dataset.t === 'polar'); });
+  $('#legend').innerHTML = CH.map((ch, j) => `<span class="lg" data-j="${j}"><i style="background:${ch.color}"></i><span class="pin">${ch.pin}</span> ${ch.name}</span>`).join('');
+  document.querySelectorAll('.lg').forEach(l => l.onclick = () => { const j = +l.dataset.j; UI.chan[j] = UI.chan[j] ? 0 : 1; l.classList.toggle('off', !UI.chan[j]); });
+  // swipe down to close the phone sheet
+  let sy = null; $('#panel .handle').parentElement.addEventListener('touchstart', e => { if (e.target.closest('#pbody')) return; sy = e.touches[0].clientY; }, { passive: true });
+  addEventListener('touchmove', e => { if (sy != null && e.touches[0].clientY - sy > 60) { document.body.classList.remove('popen'); sy = null; } }, { passive: true });
+  addEventListener('touchend', () => sy = null);
+  addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (e.code === 'Space') { e.preventDefault(); setPlaying(!UI.playing); }
+    else if (e.key === 'n' || e.key === 'N') setNeuron(!UI.neuron);
+    else if (e.key >= '1' && e.key <= '4') goView(['bench', 'top', 'tip', 'uno'][+e.key - 1]);
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { UI.dirDeg = ((UI.dirDeg + (e.key === 'ArrowRight' ? -45 : 45)) % 360 + 360) % 360; C.dir.set(UI.dirDeg); markCompass(); updateStats(); }
+    else if (e.key === 'Escape') { closeModal(); $('#tour').classList.add('hidden'); }
+  });
+  setPlaying(UI.playing); setNeuron(false); setAdc(false); updateDsiRow(); updateStats();
+}
+// adaptive quality
+let fpsAvg = 60, qT = 0;
+function applyQuality() {
+  if (UI.quality === 'high') pr = prCap; else if (UI.quality === 'low') pr = Math.min(1, prCap);
+  setPR(pr);
+  key.castShadow = UI.quality !== 'low';
+}
+function setPR(v) { pr = v; renderer.setPixelRatio(pr); composer.setPixelRatio(pr); composer.setSize(innerWidth, innerHeight); dustMat.uniforms.uPR.value = pr; }
+function adapt(rdt) {
+  fpsAvg += (1 / Math.max(rdt, 1e-3) - fpsAvg) * 0.05; qT += rdt;
+  if (UI.quality !== 'auto' || qT < 1.5) return; qT = 0;
+  if (fpsAvg < 42 && pr > 0.7) setPR(Math.max(0.7, pr - 0.2));
+  else if (fpsAvg > 57 && pr < prCap) setPR(Math.min(prCap, pr + 0.1));
+}
+function onResize() {
+  updateViewOffset();
+  renderer.setSize(innerWidth, innerHeight, false); composer.setSize(innerWidth, innerHeight); bloom.setSize(innerWidth, innerHeight);
+  if (modalRedraw && !modal.classList.contains('hidden')) modalRedraw();
+}
+addEventListener('resize', onResize);
+
+// =====================================================================================
+//  Main loop
+// =====================================================================================
+let lastT = performance.now(), frame = 0, statT = 0;
+function renderFrame(rdt, tnow) {
+  if (tween) { tween.k = Math.min(1, tween.k + rdt / 1.3); const e = ease(tween.k); camera.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.t0, tween.t1, e); if (tween.k >= 1) tween = null; }
+  controls.update();
+  updateVisuals(rdt, tnow);
+  composer.render();
+  updateLabels();
+}
+function loop(now) {
+  const rdt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  if (UI.playing) advance(Math.min(0.05, rdt) * UI.timeScale);
+  renderFrame(rdt, now / 1000);
+  frame++;
+  drawScope(); if ((frame & 1) === 0) drawPolarOn(polarCv, polarData, { arrow: UI.stim === 'bar' ? (ST.phase === 'pass' ? ST.theta : nextTheta()) : null, pad: 16 });
+  statT += rdt; if (statT > 0.12) { statT = 0; $('#stT').textContent = sim.t.toFixed(2); $('#stSweep').textContent = ST.sweeps; $('#stFps').textContent = fpsAvg.toFixed(0); updateInspector(); }
+  adapt(rdt);
+  requestAnimationFrame(loop);
+}
+
+async function boot() {
+  await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]);
+  computeNorm(); layoutHardware(); drawCardTexture(circuit.P); buildNeuron(); buildWires(); updateCoverTint();
+  buildPanel(); initChrome();
+  if (isPhone) document.body.classList.add('pcollapsed');
+  updateViewOffset(); goView('bench', true);
+  $('#brand p').textContent = CHAIN ? 'Artificial starburst amacrine cell · 6-node RC chain (hardware build)' : 'Artificial starburst amacrine cell · passive RC dendrite on 17 LDRs';
+  $('.dhead .ttl').textContent = CHAIN ? 'Arduino · A0–A5' : 'Arduino · A0–A4';
+  // settle the circuit to its dark rest state, then pre-roll so the scope has history
+  sim.reset(L); { const sv = UI.stim; UI.stim = 'spot'; UI.spotOn = 0; advance(1.5); UI.stim = sv; UI.spotOn = 0.3; } rCount = 0; aCount = 0; ST.phaseT = 0.35; advance(1.2);
+  window.__twin = { sim, UI, P, ST, advance, renderFrame, drawScope, drawPolar: () => drawPolarOn(polarCv, polarData, { arrow: 0, pad: 16 }), goView, setNeuron, setStim, setAdc, openInspector, openExperiments, startExperiment, runExperiment, showTour, recompile, polarData, updateDsiRow, setP, C, morphTo: v => { morph = v; }, closeModal, setPlaying, tween: () => tween, scheduleRelayout, toast, camera, nodeW, fps: () => fpsAvg };
+  if (TEST) {
+    renderFrame(0.016, 0); drawScope(); drawPolarOn(polarCv, polarData, { arrow: 0, pad: 16 });
+  } else {
+    requestAnimationFrame(t => { lastT = t; loop(t); });
+    let seen = false; try { seen = localStorage.getItem('sacTwinTour') === '1'; } catch (e) { }
+    if (!seen && !QS.has('notour')) setTimeout(() => showTour(0), 900);
+  }
+  $('#loader').style.opacity = 0; setTimeout(() => $('#loader').remove(), 900);
+}
+boot().catch(e => { console.error(e); const el_ = $('#err'); el_.style.display = 'block'; el_.textContent = 'Error: ' + e.message; });
+</script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Artificial SAC EL Poster</title>
+<style>
+@page{size:1190pt 1683pt;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{width:1190pt;height:1683pt;background:#4470c4;font-family:'TeX Gyre Bonum',serif;color:#111;position:relative;overflow:hidden}
+.hdr{position:absolute;left:7pt;top:7pt;width:1176pt;height:136pt;background:#fff;border:1.2pt solid #1d2b4f}
+.logo{position:absolute;left:12pt;top:6pt;width:124pt;height:124pt}
+.hdr .c{position:absolute;left:160pt;right:210pt;top:12pt;text-align:center}
+.rv{font-family:'DejaVu Sans',sans-serif;font-weight:bold;color:#1d2f6b;font-size:21pt;margin:4pt 0 10pt}
+.ttl{font-family:'DejaVu Sans',sans-serif;font-weight:bold;color:#8a4a12;font-size:12.2pt;line-height:1.25}
+.names{font-family:'TeX Gyre Termes',serif;color:#1d2f6b;font-size:17.5pt;margin-top:7pt;line-height:1.18}
+.go{position:absolute;right:14pt;top:9pt;font-family:'DejaVu Sans',sans-serif;font-style:italic;color:#2b3a7a;font-size:13pt}
+.theme{position:absolute;right:16pt;top:52pt;width:180pt;font-family:'DejaVu Sans',sans-serif;font-weight:bold;color:#8a4a12;font-size:14.5pt;line-height:1.25}
+.col{position:absolute;top:152pt;bottom:10pt;background:#fff;border:1.2pt solid #1d2b4f;border-radius:16pt;padding:13pt 12pt}
+.l{left:9pt;width:595pt}.r{left:607pt;width:575pt}
+h2{font-family:'Comic Relief',cursive;font-weight:bold;font-size:17pt;text-align:center;background:#ffc000;border:1pt solid #333;margin:0 0 7pt;padding:3pt 0;color:#111}
+p,li{font-size:14.6pt;line-height:1.38;margin:0}
+p{text-align:justify}
+ul{margin:0;padding-left:20pt}
+li{margin-bottom:3pt}
+b{color:#1d2f6b}
+.sec{margin-bottom:16pt}
+.flow{margin:6pt 0 0 10pt;width:470pt;position:relative}
+.st{border:1.4pt solid #1d2f6b;border-radius:9pt;padding:8pt 13pt;background:#dde9f6;margin-bottom:22pt;position:relative}
+.st.y{background:#fdf0cc}
+.st b{font-size:14pt;display:block}
+.st span{font-size:12pt;display:block;margin-top:2pt}
+.st:not(.last)::after{content:'';position:absolute;left:50%;bottom:-22pt;height:17pt;border-left:1.4pt solid #1d2f6b}
+.st:not(.last)::before{content:'';position:absolute;left:calc(50% - 4pt);bottom:-22pt;border:4pt solid transparent;border-top:5pt solid #1d2f6b;border-bottom:0}
+.loop{position:absolute;left:470pt;width:28pt;border:1.4pt solid #1d2f6b;border-left:0}
+.loopt{position:absolute;left:492pt;writing-mode:vertical-rl;font-style:italic;font-size:11.5pt;color:#1d2f6b}
+.imgs{display:flex;gap:8pt;align-items:flex-start}
+.imgs img{border:0.8pt solid #bbb}
+.cap{font-style:italic;font-size:12pt;margin:4pt 0 6pt;text-align:left}
+.refs p{font-family:'Liberation Serif',serif;font-size:11.4pt;line-height:1.25;text-align:left;margin-bottom:2pt;padding-left:16pt;text-indent:-16pt}
+.note{font-size:11.5pt;font-style:italic;color:#444}
+</style></head><body>
+<div class="hdr">
+  <img class="logo" src="logo.png">
+  <div class="c">
+    <div class="rv">RV College of Engineering, Bengaluru – 560059.</div>
+    <div class="ttl">Title: Artificial Starburst Amacrine Cell – A Bio-Inspired Passive RC Dendrite for Sensing the Direction of Motion</div>
+    <div class="names">R. G. Bahumanya | Aarya Choudhary | Aditi Gorti | Cheritha Kaiwar<br>1RV25CI040 | 1RV25CI002 | 1RV25CI011 | 1RV25CI045</div>
+  </div>
+  <div class="go">Go, change the world</div>
+  <div class="theme">Theme: Bio-inspired Engineering</div>
+</div>
+
+<div class="col l">
+  <div class="sec"><h2>Introduction</h2>
+  <p>The retina tells which way something is moving before the signal reaches the brain. A key player is the starburst amacrine cell (SAC): each of its branches (dendrites) responds more to motion from the cell body out to the tip than to motion inward. Part of this is thought to come from the passive electrical structure of the branch alone. We copy one SAC dendrite as a chain of six resistor–capacitor (RC) compartments, with a light-dependent resistor (LDR) as each light-driven input, and ask whether the circuit prefers outward motion with no computation in the signal path.</p></div>
+
+  <div class="sec"><h2>Problem Definition</h2>
+  <p>In living cells, the passive part of SAC direction selectivity is always mixed with ion channels, input wiring and inhibition, so its size is hard to measure. Computer models can isolate it but hide simplifications. A physical analogue built from real parts, with real noise, tolerances and slow light sensors, gives an independent and visible test, and is also a cheap motion sensor that needs no processor.</p></div>
+
+  <div class="sec"><h2>Objectives</h2>
+  <ul>
+    <li>Map membrane, leak, axial resistance and synapses of a SAC dendrite onto capacitors, resistors and LDRs.</li>
+    <li>Build a six-node chain on a breadboard and log all node voltages with an Arduino Uno.</li>
+    <li>Predict the direction selectivity index (DSI) with a simulator of the exact circuit and compare it with models of real SACs.</li>
+  </ul></div>
+
+  <div class="sec" style="margin-bottom:0"><h2>Methodology</h2>
+  <p style="text-align:left">From biology to a measured direction preference:</p>
+  <div class="flow" id="flow">
+    <div class="st"><b>1. Map the dendrite to a circuit</b><span>0.47 µF = membrane, 100 kΩ = leak, 27 kΩ = axial resistance, LDR = synapse</span></div>
+    <div class="st"><b>2. Build the six-node chain</b><span>Solderless breadboard, LDRs 15 mm apart, REST rail at 0.9 V</span></div>
+    <div class="st y" id="s3"><b>3. Sweep a bar of light</b><span>Calibrated screen bar, soma → tip and tip → soma</span></div>
+    <div class="st y"><b>4. LDRs inject current</b><span>Lit LDR falls from about 50 kΩ to 1 kΩ and charges its node</span></div>
+    <div class="st y"><b>5. Charge spreads along the chain</b><span>Delayed charge from earlier nodes adds at the far end</span></div>
+    <div class="st y" id="s6"><b>6. Arduino logs six voltages</b><span>A0–A5 at 200 Hz; measurement only, no processing</span></div>
+    <div class="st"><b>7. Detect each sweep</b><span>Direction and speed from the order in which nodes rise</span></div>
+    <div class="st"><b>8. Compute DSI</b><span>DSI = (P<sub>out</sub> − P<sub>in</sub>)/(P<sub>out</sub> + P<sub>in</sub>), bootstrap 95 % intervals</span></div>
+    <div class="st last"><b>9. Compare with model and real cells</b><span>Circuit simulator; rabbit and mouse SAC reconstructions</span></div>
+    <div class="loop" id="loop"><i style="position:absolute;left:-1pt;top:-5.5pt;border:5pt solid transparent;border-right:7pt solid #1d2f6b;border-left:0;transform:translateX(-6pt)"></i></div><div class="loopt" id="loopt">repeat for every speed</div>
+  </div></div>
+</div>
+
+<div class="col r">
+  <div class="sec"><h2>Tools used</h2>
+  <ul>
+    <li><b>Hardware:</b> breadboard, 6 LDRs, 0.47 µF capacitors, 27 kΩ and 100 kΩ resistors, Arduino Uno, multimeter</li>
+    <li><b>Programming:</b> Python 3, Arduino C++, HTML and JavaScript</li>
+    <li><b>Simulation and analysis:</b> NumPy, SciPy, Matplotlib; public SAC morphologies (ModelDB 223890)</li>
+    <li><b>Visualisation:</b> Three.js 3D digital twin, calibrated light-sweep web page</li>
+  </ul>
+  <div class="imgs" style="margin-top:8pt"><img src="fig_photo.jpg" style="width:549pt"></div>
+  <div class="cap">Built prototype: six-node chain with LDRs in a row (wiring checks in progress).</div></div>
+
+  <div class="sec"><h2>Results and Discussions</h2>
+  <div class="imgs"><img src="fig_twin.png" style="width:272pt"><img src="fig_dsi_p.png" style="width:268pt"></div>
+  <div class="cap">Left: 3D digital twin of the chain. Right: simulated tip DSI against bar speed.</div>
+  <ul>
+    <li><b>Direction preference:</b> at 480 mm/s the tip peaks at 348 mV for outward motion and 294 mV for inward motion (DSI 0.084); the soma end shows the mirror image.</li>
+    <li><b>Speed tuning:</b> DSI is band-pass, near zero when very slow or very fast, with a broad peak at 240–640 mm/s.</li>
+    <li><b>Robustness:</b> all 300 simulated builds with realistic tolerances stay positive (DSI 0.060–0.108).</li>
+    <li><b>Real cells:</b> passive models of rabbit and mouse SACs give 0.17–0.20; the circuit reaches 0.19 with fast sensors.</li>
+  </ul>
+  <p class="note" style="margin-top:3pt">All values are from the calibrated simulation of the as-built circuit; hardware measurements are in progress.</p></div>
+
+  <div class="sec"><h2>Conclusions</h2>
+  <ul>
+    <li>The passive structure of a dendrite alone is enough to prefer motion towards its tip.</li>
+    <li>The preference depends on timing, not total charge, so it is strongest at intermediate speeds.</li>
+    <li>Slow CdS light sensors, not the RC structure, limit the selectivity.</li>
+  </ul></div>
+
+  <div class="sec"><h2>Outcome of the work</h2>
+  <ul>
+    <li><b>Product development:</b> working breadboard prototype, Arduino logging and analysis pipeline, and an interactive 3D digital twin.</li>
+    <li><b>Publication:</b> IEEE-format paper on direction selectivity from dendritic structure alone.</li>
+  </ul></div>
+
+  <div class="sec refs" style="margin-bottom:0"><h2>References</h2>
+  <p>[1] Barlow, H. B., &amp; Levick, W. R. (1965). The mechanism of directionally selective units in rabbit’s retina. J. Physiol., 178(3), 477–504.</p>
+  <p>[2] Euler, T., Detwiler, P. B., &amp; Denk, W. (2002). Directionally selective calcium signals in dendrites of starburst amacrine cells. Nature, 418, 845–852.</p>
+  <p>[3] Rall, W. (1964). Theoretical significance of dendritic trees for neuronal input–output relations. In Neural Theory and Modeling, Stanford Univ. Press, 73–97.</p>
+  <p>[4] Tukker, J. J., Taylor, W. R., &amp; Smith, R. G. (2004). Direction selectivity in a model of the starburst amacrine cell. Vis. Neurosci., 21(4), 611–625.</p>
+  <p>[5] Hausselt, S. E., et al. (2007). A dendrite-autonomous mechanism for direction selectivity in retinal starburst amacrine cells. PLoS Biol., 5(7), e185.</p>
+  <p>[6] Ding, H., et al. (2016). Species-specific wiring for direction selectivity in the mammalian retina. Nature, 535, 105–110.</p>
+  </div>
+</div>
+<script>
+const f=document.getElementById('flow').getBoundingClientRect(),a=document.getElementById('s3').getBoundingClientRect(),b=document.getElementById('s6').getBoundingClientRect();
+const L=document.getElementById('loop'),T=document.getElementById('loopt');
+const y1=a.top+a.height/2-f.top,y2=b.top+b.height/2-f.top;
+L.style.top=y1+'px';L.style.height=(y2-y1)+'px';T.style.top=(y1+(y2-y1)/2-70)+'px';
+</script>
+</body></html>

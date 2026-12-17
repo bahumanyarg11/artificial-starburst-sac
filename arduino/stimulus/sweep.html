@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SAC light sweep</title>
+<meta name="claude:search" content="Full-screen moving bar of light for driving a photoresistor circuit. Calibrate the screen in millimetres with a bank card, set bar width and speed, and run back-and-forth sweeps at a list of speeds. Black screen with one white stripe; a stimulus generator for bench experiments.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#000;color:#e8ecf2;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+#cv{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
+#ui{position:fixed;inset:0;overflow:auto;background:#0b0f16;padding:20px 16px 40px}
+#ui.hide{display:none}
+.wrap{max-width:560px;margin:0 auto}
+h1{font-size:26px;line-height:1.1;margin:4px 0 6px}
+p.s{color:#9aa6b8;margin:0 0 18px;font-size:14px}
+label{display:block;margin:14px 0 4px;font-size:14px;color:#c7d0dc}
+input,select{width:100%;font:16px system-ui;padding:10px 12px;border-radius:10px;border:1px solid #2a3442;background:#121a25;color:#fff}
+input[type=range]{padding:0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.card{margin:10px 0 4px;height:54px;border:2px solid #ffd84d;border-radius:8px;background:#2a2410}
+.btn{display:block;width:100%;margin-top:22px;padding:14px;border:0;border-radius:12px;background:#ffd84d;color:#111;font:700 18px system-ui;cursor:pointer;min-height:48px}
+.note{font-size:13px;color:#8b97a8;margin-top:14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #7cc4ff;outline-offset:2px}
+#hud{position:fixed;right:10px;bottom:8px;font:12px ui-monospace,monospace;color:#3a1010;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud"></div>
+<div id="ui"><div class="wrap">
+<h1>Light sweep for the SAC chain</h1>
+<p class="s">Lay the screen over the six LDRs (or hold it face-down just above them) with the bar moving along the chain. Room lights off. Screen brightness to maximum.</p>
+
+<label for="cal">1. Calibrate: drag until the yellow box is exactly as wide as a bank card (85.6 mm)</label>
+<input id="cal" type="range" min="2" max="12" step="0.01" value="3.78">
+<div class="card" id="card"></div>
+<div class="note" id="calv"></div>
+
+<div class="row">
+<div><label for="speeds">2. Speeds (mm/s, comma list)</label><input id="speeds" value="120,240,480,960"></div>
+<div><label for="pairs">Sweep pairs per speed</label><input id="pairs" type="number" min="1" max="50" value="10"></div>
+</div>
+<div class="row">
+<div><label for="width">Bar width (mm)</label><input id="width" type="number" min="2" max="60" step="0.5" value="15"></div>
+<div><label for="rest">Rest between sweeps (s)</label><input id="rest" type="number" min="0.2" max="10" step="0.1" value="1.0"></div>
+</div>
+<div class="row">
+<div><label for="orient">Bar moves</label><select id="orient"><option value="h">left ↔ right</option><option value="v">top ↕ bottom</option></select></div>
+<div><label for="first">First sweep goes</label><select id="first"><option value="1">left→right / top→bottom</option><option value="-1">right→left / bottom→top</option></select></div>
+</div>
+<button class="btn" id="go">Start sweeps</button>
+<p class="note">Tap the screen to stop. Start the logger first. Each speed runs its sweeps in alternating directions, so the analysis gets matched pairs. Record which screen edge is the soma end (node 1). Running one speed per log file and passing <code>--speed</code> to analyze.py gives the cleanest speed labels.</p>
+<p class="note" id="status"></p>
+</div></div>
+
+<script>
+{
+const $ = i => document.getElementById(i);
+const cv = $('cv'), ctx = cv.getContext('2d'), ui = $('ui'), hud = $('hud');
+let pxmm = 3.78, run = null, raf = 0, wake = null;
+try { const s = localStorage.getItem('sac_pxmm'); if (s) pxmm = +s; } catch (e) {}
+$('cal').value = pxmm;
+function showCal() {
+  pxmm = +$('cal').value;
+  $('card').style.width = (85.6 * pxmm / devicePixelRatio * devicePixelRatio) + 'px';
+  $('calv').textContent = `${pxmm.toFixed(2)} px per mm · screen is ${(innerWidth / pxmm).toFixed(0)} × ${(innerHeight / pxmm).toFixed(0)} mm`;
+  try { localStorage.setItem('sac_pxmm', pxmm); } catch (e) {}
+}
+$('cal').addEventListener('input', showCal); addEventListener('resize', showCal); showCal();
+
+function size() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
+function plan() {
+  const speeds = $('speeds').value.split(',').map(Number).filter(v => v > 0);
+  const pairs = Math.max(1, +$('pairs').value | 0), first = +$('first').value;
+  const steps = [];
+  for (const v of speeds) for (let i = 0; i < pairs; i++) for (const d of [first, -first]) steps.push({ v, d });
+  return steps;
+}
+function stop(msg) {
+  cancelAnimationFrame(raf); run = null; ui.classList.remove('hide'); hud.textContent = '';
+  $('status').textContent = msg || 'Stopped.';
+  try { wake && wake.release(); } catch (e) {} wake = null;
+  try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {}
+}
+function draw(now) {
+  if (!run) return;
+  const dpr = devicePixelRatio, W = cv.width, H = cv.height;
+  const horiz = $('orient').value === 'h', span = (horiz ? W : H) / dpr / pxmm;   // screen length, mm
+  const wmm = +$('width').value, rest = +$('rest').value * 1000;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const st = run.steps[run.i];
+  if (!st) return stop(`Done: ${run.steps.length} sweeps.`);
+  const travel = span + wmm, dur = travel / st.v * 1000;
+  const el = now - run.t0;
+  if (el < dur) {
+    const c = -wmm / 2 + st.v * el / 1000;                   // bar centre from the start edge, mm
+    const pos = st.d > 0 ? c : span - c;
+    const a = (pos - wmm / 2) * pxmm * dpr, b = wmm * pxmm * dpr;
+    ctx.fillStyle = '#fff';
+    horiz ? ctx.fillRect(a, 0, b, H) : ctx.fillRect(0, a, W, b);
+  } else if (el > dur + rest) { run.i++; run.t0 = now; }
+  hud.textContent = `${run.i + 1}/${run.steps.length} · ${st.v} mm/s · ${st.d > 0 ? '→' : '←'}`;
+  raf = requestAnimationFrame(draw);
+}
+$('go').addEventListener('click', async () => {
+  showCal(); size();
+  const steps = plan();
+  if (!steps.length) { $('status').textContent = 'Enter at least one speed.'; return; }
+  ui.classList.add('hide');
+  try { await document.documentElement.requestFullscreen(); } catch (e) {}
+  try { wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+  size();
+  run = { steps, i: 0, t0: performance.now() + 1500 };
+  raf = requestAnimationFrame(draw);
+});
+cv.addEventListener('pointerdown', () => run && stop());
+addEventListener('keydown', e => { if (e.key === 'Escape' && run) stop(); });
+}
+</script>
+</body>
+</html>

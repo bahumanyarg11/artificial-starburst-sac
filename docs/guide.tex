@@ -1,0 +1,592 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=17mm,top=16mm,bottom=18mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{textcomp}
+\usepackage[european,straightvoltages]{circuitikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,decorations.pathreplacing,fit,backgrounds}
+\usepackage{booktabs,tabularx,array,longtable}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage{siunitx}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage{float}
+\usepackage{xltabular}
+\usepackage{needspace}
+\usepackage{caption}
+
+\definecolor{accent}{HTML}{1F3B57}
+\definecolor{vcc}{HTML}{C62828}
+\definecolor{gndc}{HTML}{1565C0}
+\definecolor{restc}{HTML}{E08A00}
+\definecolor{resc}{HTML}{F3D9A4}
+\definecolor{axc}{HTML}{9FD8CB}
+\definecolor{capc}{HTML}{B9C8F0}
+\definecolor{shc}{HTML}{F2B8C6}
+\definecolor{ldrc}{HTML}{8E24AA}
+\definecolor{linkc}{HTML}{424242}
+\definecolor{wirec}{HTML}{2E7D32}
+\definecolor{dig}{HTML}{6A1B9A}
+\definecolor{ana}{HTML}{00838F}
+
+\titleformat{\section}{\large\bfseries\color{accent}}{\thesection}{0.6em}{}[\vspace{-0.5ex}\color{accent!40}\rule{\textwidth}{0.6pt}]
+\titleformat{\subsection}{\normalsize\bfseries\color{accent}}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{2.2ex}{1.2ex}
+\titlespacing*{\subsection}{0pt}{1.6ex}{0.6ex}
+\setlist{itemsep=1pt,topsep=3pt,parsep=0pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\captionsetup{font=small,labelfont={bf,color=accent}}
+
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small\color{black!60}Artificial starburst amacrine cell}
+\rhead{\small\color{black!60}Hardware build guide}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newtcolorbox{warn}[1][Important]{colback=red!4,colframe=vcc!80!black,fonttitle=\bfseries\small,title={#1},boxrule=0.6pt,arc=2pt,left=4pt,right=4pt,top=2pt,bottom=2pt}
+\newtcolorbox{tip}[1][Tip]{colback=green!4,colframe=wirec,fonttitle=\bfseries\small,title={#1},boxrule=0.6pt,arc=2pt,left=4pt,right=4pt,top=2pt,bottom=2pt}
+\newtcolorbox{chkpt}[1][Checkpoint]{colback=blue!3,colframe=gndc,fonttitle=\bfseries\small,title={#1},boxrule=0.6pt,arc=2pt,left=4pt,right=4pt,top=2pt,bottom=2pt}
+
+\lstset{basicstyle=\ttfamily\scriptsize,frame=single,rulecolor=\color{black!30},backgroundcolor=\color{black!3},
+  keywordstyle=\color{accent}\bfseries,commentstyle=\color{black!55}\itshape,columns=fullflexible,breaklines=true,
+  numbers=left,numberstyle=\tiny\color{black!40},xleftmargin=1.5em}
+
+\newcommand{\net}[1]{\textsf{\textbf{#1}}}
+\newcommand{\REST}{\net{REST}}
+
+\begin{document}
+
+%================ TITLE =================
+\begin{center}
+{\LARGE\bfseries\color{accent} Artificial Starburst Amacrine Cell}\\[3pt]
+{\large Hardware build guide: wiring, testing and experiments}\\[4pt]
+{\small\color{black!60} Prepared for the build team \textbullet{} 16 December 2026 \textbullet{} Solder-free breadboard build with an Arduino Uno}
+\end{center}
+
+\begin{tcolorbox}[colback=accent!5,colframe=accent,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt]
+\textbf{What this guide gets you.} A working passive RC dendritic tree (a soma and four arms of four compartments, 17 light inputs) that is direction-selective with no computation in the signal path. The Uno only records voltages. This build needs \textbf{no soldering and no op-amps}. It supports experiments 1--5 and 8 of the project plan with the parts you have; experiment 6 needs a few extra parts, and experiment 7 needs op-amps (Section~\ref{sec:exp}).
+\end{tcolorbox}
+
+\tableofcontents
+
+%================ 1 =================
+\section{What we are building and how it works}
+
+A bright bar moves across a laptop screen. A black card with 17 light-dependent resistors (LDRs) faces the screen inside a dark box. Each LDR is a \emph{synapse}: when light falls on it, its resistance drops and it injects current from the 5\,V rail into one \emph{compartment}, a capacitor with a leak resistor. Neighbouring compartments are joined by \emph{axial resistors}, so charge spreads along each arm with a delay.
+
+When the bar moves \emph{outward} along an arm (soma to tip), each new input arrives just as the charge from the earlier inputs reaches it, so the voltages add up at the tip. When the bar moves inward, the inputs arrive in the wrong order and the tip peak is smaller. That difference is \textbf{direction selectivity}. It comes only from the geometry and the RC values.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,
+  blk/.style={draw=accent,thick,rounded corners=3pt,fill=accent!6,align=center,minimum height=1.25cm,inner sep=4pt},
+  arr/.style={-{Stealth[length=2.4mm]},thick,accent}]
+\node[blk,minimum width=2.6cm] (scr) {\textbf{Laptop screen}\\moving white bar};
+\node[blk,right=0.9cm of scr,minimum width=2.6cm] (card) {\textbf{Retina card}\\17 LDRs in a cross};
+\node[blk,right=0.9cm of card,minimum width=3.2cm] (tree) {\textbf{RC tree (Boards 1--2)}\\17 compartments\\$\tau\approx\SI{100}{ms}$};
+\node[blk,right=0.9cm of tree,minimum width=2.4cm] (uno) {\textbf{Arduino Uno}\\records A0--A5};
+\draw[arr] (scr) -- node[above,font=\scriptsize]{light} (card);
+\draw[arr] (card) -- node[above,font=\scriptsize]{34 wires} (tree);
+\draw[arr] (tree) -- node[above,font=\scriptsize]{voltages} (uno);
+\draw[arr] (uno.south) -- ++(0,-0.75) -| node[pos=0.25,below,font=\scriptsize]{USB serial: data in, bar drawn by the same laptop} (scr.south);
+\node[blk,below=0.55cm of tree,minimum width=3.2cm,minimum height=0.9cm,fill=shc!30,draw=vcc!60] (b3) {\textbf{Board 3}: REST supply,\\switches (CD4066), mux (CD4051)};
+\draw[arr,densely dashed] (b3) -- (tree);
+\draw[arr,densely dashed] (b3.east) -| (uno.south west);
+\end{tikzpicture}
+\caption{The whole system. Board 3 supplies the rest voltage and holds the optional inhibition switches and the node reader.}
+\end{figure}
+
+\subsection*{Names used in this guide}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Name} & \textbf{Meaning} \\ \midrule
+SOMA & The centre compartment. \\
+E1--E4, W1--W4, N1--N4, S1--S4 & Compartments on the East, West, North and South arms; 1 is next to the soma, 4 is the tip. \\
+\REST & The rest-voltage line, \SI{0.9}{V}, made by a resistor divider on Board 3. Every leak resistor and capacitor returns here. \\
+\net{5V}, \net{GND} & The Uno's 5\,V and ground, shared by all three boards. \\
+Main / extension column & Each compartment uses two neighbouring breadboard columns joined by a short link, giving 8 free holes for one node (Section~\ref{sec:board}). \\
+\bottomrule
+\end{tabularx}
+
+%================ 2 =================
+\section{Parts checklist}
+
+Count everything before you start. Quantities are for the core tree plus the experiment-5 switches and the node reader.
+
+\begin{tabularx}{\textwidth}{@{}>{\raggedright}p{5.4cm}rr X@{}}
+\toprule
+\textbf{Part} & \textbf{Have} & \textbf{Use} & \textbf{Where it goes} \\ \midrule
+5\,mm LDR (GL5528 type) & 20 & 17 & One per compartment; 3 spares for matching \\
+1\,\textmu F capacitor (film best; X7R ceramic or electrolytic OK) & -- & 17 (+1) & Compartment capacitance; optional 18th smooths \REST \\
+100\,k$\Omega$ resistor & 40 & 38 & 17 leak + 17 LDR-series + 4 switch pull-downs \\
+22\,k$\Omega$ resistor & 20 & 16 & Axial resistors between compartments \\
+Resistor box: 1\,k$\Omega$, 220\,$\Omega$ & 1 box & 1 each & \REST{} divider \\
+Resistor box: 10\,k$\Omega$ & (5) & 4 & Inhibition switch resistors (experiment 5) \\
+Resistor box: 33, 47, 68\,k$\Omega$ & (5 each) & 4 each & Graded synapses (experiment 4) \\
+CD4066 quad switch & 4 & 2 & U1, U2 on Board 3 \\
+CD4051 8:1 multiplexer & 1 & 1 & U3 on Board 3 (reads 8 inner nodes) \\
+830-point breadboard & 3 & 3 & Board 1 (E/W arms + soma), Board 2 (N/S arms), Board 3 \\
+Male--male jumpers & 80 & $\sim$70 & Links, rails, Uno, Board 3 \\
+Male--female jumpers & 40 & 34 & LDR legs push into the female ends \\
+Arduino Uno + USB cable, multimeter & 1 each & & Logging and checks \\
+Black card ($16\times16$\,cm), black box or cloth, tape, marker & & & Retina card and dark enclosure \\
+10\,k$\Omega$ trimpots & 8 & 0 & Not needed in this op-amp-free build \\
+\bottomrule
+\end{tabularx}
+
+\begin{warn}[{Capacitor rules}]
+\begin{itemize}
+\item Any \textbf{1\,\textmu F} part works (marked ``105''). Film is best; X7R/X5R ceramic is fine; avoid Y5V/Z5U ceramics.
+\item \textbf{Electrolytic:} the \textbf{+} leg goes to the compartment node, the \textbf{$-$} leg to \REST{}.
+\item If you only find \textbf{0.47\,\textmu F}, use \textbf{220\,k$\Omega$} leak resistors instead of 100\,k$\Omega$ to keep $\tau\approx\SI{100}{ms}$.
+\item Use the same type for all 17. If your multimeter has a capacitance range, measure them and keep values within $\pm5\%$ on matching positions (E$k$ with W$k$, N$k$ with S$k$).
+\end{itemize}
+\end{warn}
+
+%================ 3 =================
+\section{Design values}
+
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Element} & \textbf{Value} & \textbf{Why} \\ \midrule
+Compartment capacitor $C$ & \SI{1}{\micro F} & With $R_\text{leak}$ gives $\tau = R_\text{leak}C \approx \SI{100}{ms}$, matched to LDR response time \\
+Leak resistor $R_\text{leak}$ & \SI{100}{k\ohm} & Sets the time constant and pulls each node back to \REST{} \\
+Axial resistor $R_\text{ax}$ & \SI{22}{k\ohm} & Middle of the project's 10--47\,k$\Omega$ range; sets how far charge spreads \\
+LDR series resistor $R_\text{s}$ & \SI{100}{k\ohm} & Keeps nodes below about 3\,V and makes the synapse a conductance, not a voltage clamp \\
+Rest voltage \REST{} & \SI{0.9}{V} & $5\,\text{V}\times220/(1000+220)$; above ground, so a switch to \REST{} is \emph{shunting} and a switch to GND is \emph{hyperpolarising} \\
+Compartment spacing on card & \SI{15}{mm} & Bar crosses one compartment in one $\tau$ at about \SI{150}{mm/s}; sweep speeds around this \\
+\bottomrule
+\end{tabularx}
+
+Expected node voltages: about \SIrange{1.0}{1.3}{V} in the dark (dark LDR $\geq\SI{1}{M\ohm}$), up to about \SI{2.9}{V} with full screen light on an LDR. Everything stays inside the Uno's 0--5\,V input range.
+
+%================ 4 =================
+\section{Circuit diagrams}
+
+\subsection{One compartment}
+\begin{figure}[H]
+\centering
+\begin{circuitikz}[scale=0.95,transform shape,font=\small]
+\draw (4,6.4) node[vcc]{\net{5V}};
+\draw (4,6.4) to[phR,l=LDR (synapse),*-] (4,4.4) to[R,l=$R_\text{s}{=}\SI{100}{k\ohm}$] (4,2.6);
+\draw (0,2.6) node[left,align=right]{toward\\tip}  to[R,l=$R_\text{ax}{=}\SI{22}{k\ohm}$,o-] (4,2.6) to[R,l=$R_\text{ax}{=}\SI{22}{k\ohm}$,-o] (8.4,2.6) node[right,align=left]{toward\\soma};
+\draw (4,2.6) node[circ]{} node[below left=2pt and 1pt]{\net{node $V_k$}};
+\draw (4,2.6) -- (4,2.1) -- (2.9,2.1) to[C,l_=$C{=}\SI{1}{\micro F}$] (2.9,0.2) -- (5.1,0.2);
+\draw (4,2.1) -- (5.1,2.1) to[R,l=$R_\text{leak}{=}\SI{100}{k\ohm}$] (5.1,0.2);
+\draw[restc,line width=1.2pt] (2.4,0.2) -- (6.3,0.2) node[right,font=\small\bfseries]{REST (0.9\,V)};
+\draw (5.1,2.1) node[circ]{} -- (8.0,1.3) node[right,align=left,font=\scriptsize,ana]{to Uno or mux\\(tips, soma, inner nodes)};
+\end{circuitikz}
+\caption{One compartment. Build this 17 times. The tips have only one axial resistor (toward the soma); the soma has four (one per arm).}
+\label{fig:comp}
+\end{figure}
+
+\subsection{Full tree}
+\begin{figure}[H]
+\centering
+\begin{circuitikz}[scale=0.88,transform shape,font=\scriptsize]
+\ctikzset{bipoles/length=0.62cm}
+\tikzset{cmp/.style={circle,draw=ldrc,fill=ldrc!12,thick,minimum size=0.72cm,inner sep=0pt,font=\scriptsize\bfseries}}
+\def\s{1.95}
+\node[cmp,minimum size=1.0cm,fill=ldrc!25,font=\tiny\bfseries] (C) at (0,0) {SOMA};
+\foreach \k in {1,...,4}{
+  \node[cmp] (E\k) at (\k*\s,0) {E\k};
+  \node[cmp] (W\k) at (-\k*\s,0) {W\k};
+  \node[cmp] (N\k) at (0,\k*\s*0.9) {N\k};
+  \node[cmp] (S\k) at (0,-\k*\s*0.9) {S\k};
+}
+\foreach \a in {E,W,N,S}{
+  \draw (C) to[R,color=black!70] (\a1);
+  \draw (\a1) to[R,color=black!70] (\a2);
+  \draw (\a2) to[R,color=black!70] (\a3);
+  \draw (\a3) to[R,color=black!70] (\a4);
+}
+\node[font=\scriptsize,black!60] at (0.5*\s,0.4) {22k};
+\draw[ana,thick,-{Stealth}] (E4.east) -- ++(0.7,0) node[right]{\textbf{A0}};
+\draw[ana,thick,-{Stealth}] (N4.north) -- ++(0,0.45) node[above]{\textbf{A1}};
+\draw[ana,thick,-{Stealth}] (W4.west) -- ++(-0.7,0) node[left]{\textbf{A2}};
+\draw[ana,thick,-{Stealth}] (S4.south) -- ++(0,-0.45) node[below]{\textbf{A3}};
+\draw[ana,thick,-{Stealth}] (C.south east) -- ++(0.65,-0.65) node[below right]{\textbf{A4}};
+\node[draw=black!30,rounded corners,fill=white,align=left,font=\scriptsize,anchor=north west] at (1.6,7.4) {%
+\tikz\node[circle,draw=ldrc,fill=ldrc!12,thick,minimum size=0.35cm]{}; = one compartment (Fig.~\ref{fig:comp})\\
+each with its own LDR, $R_\text{s}$, $C$, $R_\text{leak}$\\[2pt]
+Mux U3 reads: E1 E2 E3 W1 W2 W3 N2 S2 $\to$ A5\\
+Switches: E2, SOMA, E4 (experiment 5)};
+\end{circuitikz}
+\caption{The tree: 17 compartments joined by 16 axial resistors. Tips go to A0--A3 and the soma to A4. Eight inner nodes reach A5 through the multiplexer.}
+\label{fig:tree}
+\end{figure}
+
+\subsection{Power and the rest line}
+\begin{figure}[H]
+\centering
+\begin{circuitikz}[scale=0.95,transform shape,font=\small]
+\draw (0,3) node[left]{Uno \net{5V}} to[short,o-*] (1.5,3) -- (9.5,3) node[right,vcc]{\net{5V} rail, Boards 1--3 (bottom outer)};
+\draw (1.5,3) to[R,l=\SI{1}{k\ohm}] (1.5,1.5) to[R,l=\SI{220}{\ohm}] (1.5,0);
+\draw (1.5,1.5) node[circ]{} -- (4.0,1.5) -- (9.5,1.5) node[right,restc]{\REST{} rail, Boards 1--3 (top inner)};
+\draw (3.0,1.5) node[circ]{} to[C,l={opt.\ \SI{1}{\micro F}}] (3.0,0);
+\draw (0,0) node[left]{Uno \net{GND}} to[short,o-*] (1.5,0) -- (9.5,0) node[right,gndc]{\net{GND} rails, Boards 1--3 (top outer + bottom inner)};
+\end{circuitikz}
+\caption{One divider on Board 3 makes \REST{} for the whole tree. It draws about 4\,mA from the Uno.}
+\end{figure}
+
+\begin{warn}[{Rail colours: label them with tape before wiring}]
+Every board uses the same rail plan:
+\textbf{top outer = GND}, \textbf{top inner = \REST}, \textbf{bottom inner = GND}, \textbf{bottom outer = 5V}.
+The printed red/blue colours do not matter; your tape labels do. On many 830-point boards each rail is \textbf{split in the middle}. Check with the multimeter's continuity beeper from column 1 to column 60 on every rail; if it does not beep, bridge the gap with a short jumper.
+\end{warn}
+
+%================ 5 =================
+\section{Retina card (the LDR layout)}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.62,font=\scriptsize]
+\fill[black!85,rounded corners=3pt] (-8,-8) rectangle (8,8);
+\draw[white!60,densely dotted] (-7.5,0) -- (7.5,0) (0,-7.5) -- (0,7.5);
+\foreach \k in {1,...,4}{
+  \foreach \ang/\lab in {0/E,90/N,180/W,270/S}{
+    \fill[ldrc!50!white] (\ang:1.5*\k) circle (0.42);
+    \draw[white,thick] (\ang:1.5*\k) circle (0.42);
+    \node[white,font=\tiny\bfseries] at ($(\ang:1.5*\k)+(\ang+45:0.85)$) {\lab\k};
+  }
+}
+\fill[ldrc!70!white] (0,0) circle (0.5); \draw[white,thick] (0,0) circle (0.5);
+\node[white,font=\tiny\bfseries] at (0.95,0.95) {SOMA};
+\draw[white,{Stealth}-{Stealth}] (3,-0.9) -- node[below,white]{15 mm} (4.5,-0.9);
+\draw[white,{Stealth}-{Stealth}] (4.5,-0.9) -- node[below,white]{15 mm} (6,-0.9);
+\draw[white,{Stealth}-{Stealth}] (-8,-8.5) -- node[below,black]{160 mm} (8,-8.5);
+\node[align=left,anchor=west,black] at (8.6,4) {\textbf{Front} (faces the screen)};
+\node[align=left,anchor=west,black] at (8.6,2.6) {North at the top.};
+\node[align=left,anchor=west,black] at (8.6,1.2) {Tips at 60\,mm from centre.};
+\node[align=left,anchor=west,black] at (8.6,-0.6) {Push each LDR's two legs};
+\node[align=left,anchor=west,black] at (8.6,-1.4) {through two holes 3\,mm apart.};
+\node[align=left,anchor=west,black] at (8.6,-2.6) {On the back: each leg into the};
+\node[align=left,anchor=west,black] at (8.6,-3.4) {female end of an M--F jumper.};
+\node[align=left,anchor=west,black] at (8.6,-4.6) {Red jumper $\to$ 5V rail;};
+\node[align=left,anchor=west,black] at (8.6,-5.4) {other colour $\to$ its node (row g).};
+\end{tikzpicture}
+\caption{Front of the retina card. Compartment $k$ sits $15k$\,mm from the centre on its arm.}
+\label{fig:card}
+\end{figure}
+
+\begin{enumerate}
+\item Cut a $160\times160$\,mm black card. Draw the cross lightly with a pencil and mark the 17 points.
+\item Pierce two holes per point with a pin, 3\,mm apart along the arm direction. Push the LDR legs through from the front so the LDR faces sit flat.
+\item On the back, push each leg into the female end of a male--female jumper. Use \textbf{red jumpers for the leg going to 5V} (either leg; an LDR has no polarity).
+\item Tape a small label to every non-red jumper near its male end: E1, E2, \dots, SOMA. Mislabelled wires are the most common fault in this build.
+\item Fix the jumpers to the back with tape so they cannot pull the LDRs out.
+\end{enumerate}
+
+%================ 6 =================
+\section{Breadboard plan}\label{sec:board}
+
+\subsection{How one compartment sits on the board}
+Each compartment uses a \textbf{main column} $X$ and an \textbf{extension column} $X{+}1$, joined in row a by a short link (a jumper or a trimmed resistor leg). The lower half of column $X$ (rows f--j) is the LDR input strip; the 100\,k$\Omega$ series resistor bridges the centre trench into the node.
+
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Hole} & \textbf{Part} & \textbf{Other end} \\ \midrule
+$X$ a & link & $X{+}1$ a \\
+$X$ b & 1\,\textmu F capacitor & \REST{} rail (top inner) \\
+$X$ c & 100\,k$\Omega$ leak resistor & \REST{} rail (top inner) \\
+$X$ d & 22\,k$\Omega$ axial resistor from the previous compartment & previous compartment's $X{+}1$ d \\
+$X$ e & 100\,k$\Omega$ series resistor $R_\text{s}$ (across the trench) & $X$ f \\
+$X$ g & LDR signal jumper (from the card) & -- \\
+$X{+}1$ a & link & $X$ a \\
+$X{+}1$ b, c, e & tap wires (Uno, mux, switches) where listed & see Table~\ref{tab:map} \\
+$X{+}1$ d & 22\,k$\Omega$ axial resistor to the next compartment & next compartment's $X$ d \\
+\bottomrule
+\end{tabularx}
+
+The LDR's red jumper goes into the \textbf{5V rail (bottom outer)} anywhere near column $X$.
+
+\subsection{Board 1: West arm, soma, East arm}
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{\input{board1.tex}}
+\caption{Board 1. Main columns 3, 8, 13, 18, 23 (soma), 28, 33, 38, 43; extensions one to the right. Colours: tan = 100\,k$\Omega$, teal = 22\,k$\Omega$ axial, blue = 1\,\textmu F, purple arrows = LDR jumpers to the card, green arrows = tap wires.}
+\label{fig:b1}
+\end{figure}
+
+\subsection{Board 2: North arm, hub, South arm}
+Board 2 repeats Board 1 with North on the left and South on the right. The centre column pair (23--24) is the \textbf{HUB}: it is \emph{not} a compartment (no capacitor, no leak, no LDR). It is a jumper connection to the soma on Board 1, so the N and S arms join the real soma.
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{\input{board2.tex}}
+\caption{Board 2. Same pattern; column 23 b takes the jumper from Board 1 column 24 e.}
+\label{fig:b2}
+\end{figure}
+
+\subsection{Board 3: rest supply, switches and node reader}
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{\input{board3.tex}}
+\caption{Board 3. Chips straddle the centre trench with the notch to the \textbf{left}; pin 1 is bottom-left. U1 at columns 13--19, U2 at 23--29, U3 at 34--41. Pink = 10\,k$\Omega$ switch resistors, tan = 100\,k$\Omega$ pull-downs. Labels at arrow tips say where each wire goes.}
+\label{fig:b3}
+\end{figure}
+
+\subsection{Connection map}
+\begin{table}[H]
+\centering\small
+\caption{Every node and where it connects. ``ext'' is the extension column.}
+\label{tab:map}
+\begin{tabular}{@{}l l l l l@{}}
+\toprule
+\textbf{Node} & \textbf{Board, main/ext} & \textbf{ext b} & \textbf{ext c} & \textbf{ext e} \\ \midrule
+W4 (tip) & B1, 3/4 & Uno A2 & -- & -- \\
+W3 & B1, 8/9 & U3 X5 (pin 5) & -- & -- \\
+W2 & B1, 13/14 & U3 X4 (pin 1) & -- & -- \\
+W1 & B1, 18/19 & U3 X3 (pin 12) & -- & -- \\
+SOMA & B1, 23/24 & Uno A4 & U1 pin 11 & Board 2 col 23 b \\
+E1 & B1, 28/29 & U3 X0 (pin 13) & -- & -- \\
+E2 & B1, 33/34 & U3 X1 (pin 14) & U1 pin 8 & U1 pin 1 \\
+E3 & B1, 38/39 & U3 X2 (pin 15) & -- & -- \\
+E4 (tip) & B1, 43/44 & Uno A0 & U2 pin 8 & -- \\ \midrule
+N4 (tip) & B2, 3/4 & Uno A1 & -- & -- \\
+N3, N1 & B2, 8/9 and 18/19 & -- & -- & -- \\
+N2 & B2, 13/14 & U3 X6 (pin 2) & -- & -- \\
+HUB & B2, 23/24 & from B1 col 24 e (into 23 b) & -- & -- \\
+S1, S3 & B2, 28/29 and 38/39 & -- & -- & -- \\
+S2 & B2, 33/34 & U3 X7 (pin 4) & -- & -- \\
+S4 (tip) & B2, 43/44 & Uno A3 & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Board 3 chip pins. Unlisted pins are left empty.}
+\begin{tabular}{@{}l l l l@{}}
+\toprule
+\textbf{Chip} & \textbf{Pin} & \textbf{Connects to} & \textbf{Role} \\ \midrule
+U1 CD4066 & 14 / 7 & 5V / GND & Power \\
+ & 8 / 9 & E2 / 10\,k$\Omega$ to \REST & Switch C: distal shunt \\
+ & 6 & Uno D2, 100\,k$\Omega$ to GND & Control of switch C \\
+ & 11 / 10 & SOMA / 10\,k$\Omega$ to \REST & Switch D: somatic shunt \\
+ & 12 & Uno D3, 100\,k$\Omega$ to GND & Control of switch D \\
+ & 1 / 2 & E2 / 10\,k$\Omega$ to GND & Switch A: distal hyperpolarising \\
+ & 13 & Uno D5, 100\,k$\Omega$ to GND & Control of switch A \\
+ & 5 & GND & Switch B unused: control tied low \\ \midrule
+U2 CD4066 & 14 / 7 & 5V / GND & Power \\
+ & 8 / 9 & E4 / 10\,k$\Omega$ to \REST & Switch C: output-site (AIS-position) shunt \\
+ & 6 & Uno D4, 100\,k$\Omega$ to GND & Control \\
+ & 5, 12, 13 & GND & Unused controls tied low \\ \midrule
+U3 CD4051 & 16 / 8 & 5V / GND & Power \\
+ & 7, 6 & GND & VEE and INH (must be low) \\
+ & 11, 10, 9 & Uno D8, D9, D10 & Channel select A, B, C \\
+ & 3 & Uno A5 & Common output \\
+ & 13, 14, 15, 12 & E1, E2, E3, W1 & Channels X0--X3 \\
+ & 1, 5, 2, 4 & W2, W3, N2, S2 & Channels X4--X7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{warn}[{CMOS chips}]
+Never leave a CD4066 control pin or the CD4051 INH pin unconnected: a floating CMOS input switches randomly. Unused controls go to GND. The 100\,k$\Omega$ pull-downs keep the switches off while the Uno resets. Insert chips last, with the power unplugged, notch to the left.
+\end{warn}
+
+\subsection{Uno pin map}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Uno pin} & \textbf{Connects to} & \textbf{Notes} \\ \midrule
+5V, GND & Board 3 bottom outer, bottom inner & The only power source; all rails are fed from Board 3 \\
+A0, A1, A2, A3 & E4, N4, W4, S4 tips & Main direction channels \\
+A4 & SOMA (Board 1 col 24 b) & Reciprocity (experiment 2) \\
+A5 & U3 pin 3 & One of 8 inner nodes, chosen by D8--D10 \\
+D2, D3, D4, D5 & U1 pin 6, U1 pin 12, U2 pin 6, U1 pin 13 & Distal shunt, somatic shunt, tip shunt, distal hyperpolarising \\
+D8, D9, D10 & U3 pins 11, 10, 9 & Mux select A, B, C \\
+D0, D1 & -- & Leave free (USB serial) \\
+\bottomrule
+\end{tabularx}
+
+%================ 7 =================
+\section{Step-by-step wiring}
+
+Work with the Uno \textbf{unplugged} until step 13. Tick each step. Times assume one person.
+
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=1.8em]
+\item \textbf{Label rails (10 min).} On all three boards: top outer GND, top inner REST, bottom inner GND, bottom outer 5V. Check for split rails (continuity beep) and bridge any gaps.
+\item \textbf{Tie the boards' rails together (10 min).} Place boards 1, 2, 3 side by side. Jumper each rail to the same rail on the next board: 5V--5V, REST--REST, both GNDs. On Board 3 also join bottom inner GND to top outer GND.
+\item \textbf{Board 3 power and REST divider (10 min).} 1\,k$\Omega$ from the 5V rail to column 5 j; 220\,$\Omega$ from column 5 h to the GND rail; jumper from column 5 f to the REST rail. Optional: an 18th 1\,\textmu F from column 4 i to GND, with a link from 4 i to 5 i.
+\item \textbf{Match the LDRs (30 min).} Before mounting, measure each LDR with the multimeter (resistance mode) held 1\,cm from the laptop screen showing full white, then in the dark box. Write both numbers on tape on each LDR. Use the 17 closest bright values. Put the most similar pairs on mirror positions: E$k$/W$k$ and N$k$/S$k$.
+\item \textbf{Build the retina card (30 min).} Follow Section~5 and Fig.~\ref{fig:card}. Label every signal jumper.
+\item \textbf{Board 1 links (10 min).} For each main column (3, 8, 13, 18, 23, 28, 33, 38, 43), link row a of $X$ to row a of $X{+}1$.
+\item \textbf{Board 1 capacitors and leaks (25 min).} At each main column: capacitor from $X$ b to the REST rail; 100\,k$\Omega$ from $X$ c to the REST rail.
+\item \textbf{Board 1 series resistors (15 min).} At each main column: 100\,k$\Omega$ from $X$ e across the trench to $X$ f.
+\item \textbf{Board 1 axial resistors (15 min).} 22\,k$\Omega$ from 4 d$\to$8 d, 9 d$\to$13 d, 14 d$\to$18 d, 19 d$\to$23 d, 24 d$\to$28 d, 29 d$\to$33 d, 34 d$\to$38 d, 39 d$\to$43 d. Each spans four holes (0.4\,inch), the natural bend for a 1/4\,W resistor.
+\item \textbf{Board 2 (60 min).} Repeat steps 6--9 on Board 2, \emph{except at column 23}: there, fit only the link (23 a--24 a) and the two axial resistors (19 d$\to$23 d and 24 d$\to$28 d). No capacitor, leak, series resistor or LDR at the hub.
+\item \textbf{Soma to hub (2 min).} Jumper from Board 1 column 24 e to Board 2 column 23 b.
+\item \textbf{LDR jumpers (30 min).} Each labelled signal jumper into row g of its main column (Board 1: W4 col 3 \dots{} E4 col 43; Board 2: N4 col 3 \dots{} S4 col 43). Each red jumper into the bottom outer 5V rail of the same board.
+\item \textbf{Power-off checks, then first power (15 min).} Do Checkpoint A below. Then connect Uno 5V and GND to Board 3 and plug in the USB cable.
+\item \textbf{Tip and soma wires (10 min).} Uno A0 $\to$ B1 col 44 b; A1 $\to$ B2 col 4 b; A2 $\to$ B1 col 4 b; A3 $\to$ B2 col 44 b; A4 $\to$ B1 col 24 b. \emph{The core tree is now complete; you can run experiments 1--2 from here (Sections~8--9).}
+\item \textbf{Board 3 chips (45 min, needed for experiment 5 and the node reader).} Unplug USB. Insert U1, U2, U3 at the columns in Fig.~\ref{fig:b3}. Wire power pins, tied-low pins, the 10\,k$\Omega$ and 100\,k$\Omega$ resistors, then the control wires to D2--D5 and D8--D10, A5 to U3 pin 3, and finally the node taps from Table~\ref{tab:map}.
+\end{enumerate}
+
+\begin{chkpt}[{Checkpoint A: power off, multimeter on resistance}]
+\begin{itemize}
+\item 5V rail to GND rail: about \SI{1.2}{k\ohm} (the divider). Under \SI{100}{\ohm} means a short: find it before powering.
+\item REST rail to GND: about \SI{180}{\ohm}.
+\item Between each main column row b and the REST rail (not via the capacitor): continuity beeper silent; resistance tens of k$\Omega$ (leak in parallel with the network).
+\end{itemize}
+\end{chkpt}
+
+\begin{chkpt}[{Checkpoint B: power on, multimeter on DC volts, black probe on GND}]
+\begin{tabular}{@{}l l@{}}
+5V rail & 4.7--5.1\,V. Write the exact value down; the code uses it. \\
+REST rail & 0.86--0.93\,V \\
+Every node, box closed and dark & 1.0--1.4\,V, all within 0.15\,V of each other \\
+One LDR lit by a phone torch at 2\,cm & that node 2.4--3.0\,V; neighbours lower along the arm \\
+\end{tabular}\par\smallskip
+A node stuck at REST: its LDR jumper or series resistor is missing. A node at 5\,V: series resistor bypassed. A node that does not move with its own LDR but moves with another: swapped LDR jumpers.
+\end{chkpt}
+
+%================ 8 =================
+\section{First live test (20 minutes)}
+
+\begin{enumerate}
+\item Upload the logger sketch (Appendix~\ref{app:code}). Open \textit{Tools $\to$ Serial Plotter} at 115200 baud. You should see five flat lines near 1.0--1.4\,V (displayed as raw counts, about 200--290).
+\item In a dim room, sweep a phone torch slowly along the East--West arm from \textbf{West tip to East tip} (about 1\,second for the whole card). Then sweep from East to West.
+\item \textbf{Pass:} the East tip (A0) peaks higher on the West$\to$East sweep, and the West tip (A2) peaks higher on the East$\to$West sweep. Repeat for North--South with A1 and A3.
+\end{enumerate}
+
+\begin{tip}[{If both tips peak equally}]
+Sweep faster or slower: the effect is largest when the light crosses one compartment in about one time constant (15\,mm in 0.1\,s). Check the axial resistors are in place (each tip should rise a little when you light only the soma).
+\end{tip}
+
+%================ 9 =================
+\clearpage
+\section{Stimulus setup and running the experiments}\label{sec:exp}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize,scale=0.9]
+\fill[black!70] (0,0) rectangle (0.35,5.2); \node[rotate=90,white] at (0.175,2.6) {laptop screen (max brightness)};
+\fill[white] (0.35,2.2) rectangle (0.5,3.0); \node[anchor=west] at (-2.2,2.6) {bar};
+\draw[-{Stealth},thick] (-0.6,2.25) -- (-0.6,2.95);
+\fill[black!85] (1.05,0.6) rectangle (1.25,4.6); \node[rotate=90,white] at (1.15,2.6) {retina card};
+\foreach \y in {1.0,1.6,2.2,2.6,3.0,3.6,4.2}{\fill[ldrc!60] (0.92,\y-0.12) rectangle (1.05,\y+0.12);}
+\draw[{Stealth}-{Stealth}] (0.5,4.85) -- node[above]{5--10 mm} (1.05,4.85);
+\draw[black!60,thick,dashed] (-0.1,-0.2) rectangle (3.2,5.6); \node[anchor=north west] at (-0.1,-0.25) {black box or cloth over screen and card};
+\draw[ldrc,thick] (1.25,2.0) .. controls (2.2,2.0) and (2.4,1.0) .. (3.6,1.0);
+\draw[ldrc,thick] (1.25,3.2) .. controls (2.2,3.2) and (2.4,1.2) .. (3.6,1.2);
+\node[draw,rounded corners,fill=black!5,anchor=west] at (3.6,1.1) {34 jumpers to Boards 1--2};
+\node[align=left,anchor=west] at (4.0,4.2) {Spacers (folded card) keep the LDRs 5--10\,mm from the glass.\\Brightness 100\%, auto-brightness, night light and True Tone off.\\Room lights off; the screen is the only light source.};
+\end{tikzpicture}
+\caption{Side view of the stimulus setup. Tape the card to the screen with spacers, centred on the screen, North up.}
+\end{figure}
+
+\textbf{Stimulus program (have Claude Code write it in Python with pygame):} full-screen black background; a white bar 15\,mm wide and longer than the card; motion in any of 8 directions (0\textdegree{} = East, 90\textdegree{} = North, \dots) at a given speed in mm/s; calibrate pixels per mm with a ruler on the screen. The program reads the Uno's serial lines and saves them with the bar position, direction and speed in one CSV per run. Wait 2\,s between passes so all nodes return to rest ($\geq5\tau$).
+
+\textbf{Measure:} for each pass, the peak of each tip minus its rest value. Direction-selectivity index for a tip:
+\[
+\mathrm{DSI} = \frac{P_\text{pref}-P_\text{null}}{P_\text{pref}+P_\text{null}},
+\]
+where $P_\text{pref}$ is the peak for motion from soma toward that tip (centrifugal) and $P_\text{null}$ for the opposite motion. Compare every measurement with a simulation of the same circuit values (Claude Code can simulate Fig.~\ref{fig:tree} directly).
+
+\begin{xltabular}{\textwidth}{@{}c >{\raggedright}p{3.1cm} >{\raggedright}p{6.0cm} X@{}}
+\toprule
+\textbf{\#} & \textbf{Experiment} & \textbf{Procedure} & \textbf{Parts / status} \\ \midrule\endhead
+1 & DSI vs bar speed & 8 directions $\times$ speeds 10, 20, 40, 80, 160, 320, 640\,mm/s $\times$ 5 repeats. DSI per tip and speed. & Core tree. Ready. \\
+2 & Reciprocity & Tape over every LDR except the East arm. East-to-West and West-to-East passes. Soma (A4) should prefer inward motion while E4 prefers outward. & Core tree. Ready. \\
+3 & Space--time wiring & Add one RC pre-filter per LDR on the East and West arms (Fig.~\ref{fig:pre}) and repeat experiment 1 on that axis. & Needs 8 extra caps: 2 each of 1, 0.47, 0.22, 0.1\,\textmu F. \\
+4 & Democracy vs selectivity & Replace East and West $R_\text{s}$ by position: 100\,k (1), 68\,k (2), 47\,k (3), 33\,k (4). Light one LDR at a time with a small square: soma response vs position (democracy). Then repeat experiment 1 (selectivity). Compare with uniform 100\,k. & Resistor box. Ready. \\
+5 & Inhibition placement & East--West passes with D2 (distal shunt), D3 (soma shunt), D4 (tip shunt) or D5 (distal hyperpolarising) HIGH, one at a time, vs all LOW. Null-direction suppression and gain at E4. & Board 3 U1, U2. Ready. \\
+6 & AIS homeostasis & Short RC ``axon'' of 8 compartments from the soma into U3 instead of the node reader; Uno moves the read point with long-run activity. Vary screen brightness. & Needs 8 caps, 8$\times$22\,k, 8$\times$100\,k extra. \\
+7 & Resonant dendrites & Op-amp gyrators. & \textbf{Not possible} without op-amps (LM358 or LM324). \\
+8 & Power and latency & Multimeter in series with the 5V wire from Uno to Board 3, mA range. Latency from the bar reaching the tip LDR to the tip crossing threshold. & Ready. Note the REST divider draws $\sim$4\,mA itself: report tree current separately. \\
+\bottomrule
+\end{xltabular}
+
+\begin{figure}[H]
+\centering
+\begin{circuitikz}[scale=0.9,transform shape,font=\small]
+\draw (0,3.8) node[vcc]{\net{5V}} to[phR,l_=LDR] (0,1.9) node[circ]{} node[left=3pt]{pre-filter node} to[R,l=$R_\text{s}{=}\SI{100}{k\ohm}$] (3.4,1.9) node[circ]{} node[below=3pt]{compartment node $V_k$};
+\draw (0,1.9) to[C,l_=$C_\text{f}$] (0,0);
+\draw[restc,line width=1.1pt] (-0.6,0) -- (0.6,0) node[right,restc]{\REST};
+\node[align=left,anchor=west,font=\small] at (5.6,1.7) {$C_\text{f}$ by position on the arm:\\
+1 (next to soma): \SI{1}{\micro F}\\ 2: \SI{0.47}{\micro F}\quad 3: \SI{0.22}{\micro F}\quad 4 (tip): \SI{0.1}{\micro F}\\[2pt]
+Slow inputs near the soma, fast at the tip,\\as in real SACs. Uses the empty holes $X$ g--j.};
+\end{circuitikz}
+\caption{Experiment 3 pre-filter. Fit $C_\text{f}$ from the LDR input strip ($X$ h) to \REST{} with a jumper, or to GND (simpler; the small offset does not matter).}
+\label{fig:pre}
+\end{figure}
+
+%================ 10 =================
+\section{Troubleshooting}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright}p{4.6cm} X@{}}
+\toprule
+\textbf{Symptom} & \textbf{Check} \\ \midrule
+All readings 0 or 1023 & Uno 5V/GND not reaching Board 3; split rail not bridged. \\
+REST not 0.9\,V & Divider resistors in the wrong place; REST jumper from column 5 f missing. \\
+One node never moves & Its LDR jumper is in the wrong row (must be row g of the main column); series resistor not across the trench. \\
+Neighbouring nodes identical & Axial resistor shorted or a link in the wrong column. \\
+Readings jump randomly & A CMOS control pin floating; a loose jumper; ambient light leaking into the box. \\
+Tips slow to return to rest & Normal: $5\tau\approx\SI{0.5}{s}$. Longer than 2\,s means a missing leak resistor. \\
+No direction preference & Sweep speed far from 150\,mm/s; LDRs badly mismatched; card rotated (check North). \\
+Switch has no effect & Control wire on the wrong Uno pin; chip in backwards (notch must face left). \\
+\bottomrule
+\end{tabularx}
+
+\appendix
+%================ A =================
+\section{Logger sketch for the Uno}\label{app:code}
+A minimal working logger. It samples the four tips, the soma and one mux channel at 100\,Hz and prints one line per sample: \texttt{time\_ms,A0,A1,A2,A3,A4,mux\_channel,A5}. Serial commands: \texttt{a}--\texttt{d} turn switches D2--D5 on, \texttt{A}--\texttt{D} turn them off, \texttt{0}--\texttt{7} fix the mux on one channel, \texttt{8} makes it cycle. Convert counts to volts as $V = \text{count}\times V_\text{5V}/1023$, using the 5V value you measured.
+
+\begin{lstlisting}[language=C++]
+const uint8_t CH[5]  = {A0, A1, A2, A3, A4};   // E4, N4, W4, S4, SOMA
+const uint8_t SW[4]  = {2, 3, 4, 5};           // distal shunt, soma shunt, tip shunt, distal hyperpol.
+const uint8_t SEL[3] = {8, 9, 10};             // CD4051 A, B, C
+uint8_t muxCh = 0; bool cycle = true;
+unsigned long next = 0;
+
+void setMux(uint8_t c) { for (uint8_t i = 0; i < 3; i++) digitalWrite(SEL[i], (c >> i) & 1); }
+int readPin(uint8_t p) { analogRead(p); return analogRead(p); }  // first read settles the ADC
+
+void setup() {
+  Serial.begin(115200);
+  for (uint8_t i = 0; i < 4; i++) { pinMode(SW[i], OUTPUT); digitalWrite(SW[i], LOW); }
+  for (uint8_t i = 0; i < 3; i++) pinMode(SEL[i], OUTPUT);
+  setMux(muxCh);
+  next = micros();
+}
+
+void loop() {
+  if ((long)(micros() - next) >= 0) {
+    next += 10000;                                 // 100 Hz
+    Serial.print(millis());
+    for (uint8_t i = 0; i < 5; i++) { Serial.print(','); Serial.print(readPin(CH[i])); }
+    Serial.print(','); Serial.print(muxCh);
+    Serial.print(','); Serial.println(readPin(A5));
+    if (cycle) { muxCh = (muxCh + 1) & 7; setMux(muxCh); }  // settles before next sample
+  }
+  if (Serial.available()) {
+    char c = Serial.read();
+    if (c >= 'a' && c <= 'd') digitalWrite(SW[c - 'a'], HIGH);
+    if (c >= 'A' && c <= 'D') digitalWrite(SW[c - 'A'], LOW);
+    if (c >= '0' && c <= '7') { cycle = false; muxCh = c - '0'; setMux(muxCh); }
+    if (c == '8') cycle = true;
+  }
+}
+\end{lstlisting}
+
+Mux channel order: 0 = E1, 1 = E2, 2 = E3, 3 = W1, 4 = W2, 5 = W3, 6 = N2, 7 = S2. When cycling, each inner node is sampled at 12.5\,Hz; fix one channel (\texttt{0}--\texttt{7}) when you need it at 100\,Hz.
+
+\section{Build time summary}
+\begin{tabular}{@{}l r@{}}
+\toprule
+\textbf{Stage} & \textbf{Time} \\ \midrule
+Rails, divider, LDR matching, retina card & 1.5 h \\
+Boards 1 and 2 (17 compartments) & 2.5--3 h \\
+Checks and first live test & 0.5--1 h \\
+Board 3 chips (experiment 5 and node reader) & 0.75 h \\
+Experiments 1--2 (automated) & 1--1.5 h \\ \midrule
+\textbf{To first direction-selectivity data} & \textbf{about 5--6 h} \\
+\bottomrule
+\end{tabular}
+
+\end{document}

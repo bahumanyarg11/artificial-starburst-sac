@@ -1756,7 +1756,9 @@ function chart(cv, o) {
 }
 function legend(ctx, items, x, y) { ctx.font = `10.5px ${FONT}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; items.forEach(s => { ctx.strokeStyle = ctx.fillStyle = s.color; ctx.setLineDash(s.dash || []); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y + 6); ctx.lineTo(x + 14, y + 6); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#c3cad8'; ctx.fillText(s.name, x + 18, y + 6); x += ctx.measureText(s.name).width + 32; }); }
 function toCSV(rows) { if (!rows.length) return ''; const k = Object.keys(rows[0]); return k.join(',') + '\n' + rows.map(r => k.map(c => typeof r[c] === 'number' ? +r[c].toPrecision(7) : '"' + String(r[c]).replace(/"/g, '""') + '"').join(',')).join('\n') + '\n'; }
-function downloadCSV(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+let _dl = null; try { window.claude?.use?.('downloads').then(d => { _dl = d; }).catch(() => {}); } catch (e) {}
+async function downloadCSV(name, text) { if (_dl) { try { await _dl.save({ filename: name, data: text }); return; } catch (e) {} } try { await navigator.clipboard.writeText(text); alert0('CSV copied to clipboard'); } catch (e) { alert0('Download not available here'); } }
+function alert0(msg) { const t = document.createElement('div'); t.textContent = msg; t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111a;color:#fff;padding:10px 16px;border-radius:10px;font:14px Inter,system-ui;z-index:9999;backdrop-filter:blur(6px)'; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
 
 const modal = $('#modal'), mcard = modal.querySelector('.mcard');
 function closeModal() { expCancel = true; modal.classList.add('hidden'); }

@@ -38,7 +38,7 @@ a.plot(sp, R['D_prefilter']['graded'], color=C['pre'], marker='s', ms=2, label='
 a.plot(sp, R['D_prefilter']['reversed'], color=C['rev'], ls='--', label='slow distal filters')
 a.plot(sp, R['E_democracy']['graded_dsi'], color=C['dem'], ls=':', label='graded $R_s$ (democracy)')
 a.set_xscale('log'); a.set_xlabel('bar speed (mm/s)'); a.legend(frameon=False, loc='upper left', handlelength=1.4, fontsize=5.6)
-a.set_title('(b)', fontsize=7.5, pad=2); a.set_ylim(-0.01, 0.215)
+a.set_title('(b)', fontsize=7.5, pad=2); a.set_ylim(-0.01, 0.27)
 fig.tight_layout(pad=0.3); fig.savefig('../fig_dsi.pdf')
 
 # ---- Fig morphology

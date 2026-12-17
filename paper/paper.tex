@@ -1,0 +1,287 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage[european,straightvoltages]{circuitikz}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage{hyperref}
+
+\DeclareSIUnit\ohm{\ensuremath{\Omega}}
+\newtheorem{proposition}{Proposition}
+\definecolor{ph}{RGB}{190,40,40}
+\newcommand{\PH}[1]{\textcolor{ph}{\textbf{[#1]}}}
+\newcommand{\DSI}{\mathrm{DSI}}
+
+\begin{document}
+
+\title{Direction Selectivity from Dendritic Structure Alone:\\ A 17-Compartment Photoresistor Model of the Starburst Amacrine Cell}
+
+\author{\IEEEauthorblockN{Bahumanya \PH{and team members}}
+\IEEEauthorblockA{Department of Computer Science and Engineering (AI \& ML)\\
+RV College of Engineering, Bengaluru, India}}
+
+\maketitle
+
+\begin{abstract}
+Starburst amacrine cells (SACs) in the retina respond more strongly to motion from the cell body outward along a dendrite than to motion inward. Part of this direction selectivity is thought to arise from the passive electrical structure of the dendrite itself. We test how far that idea goes with a physical model that has no computation in the signal path: 17 resistor--capacitor (RC) compartments arranged as a soma and four dendritic arms, with a light-dependent resistor (LDR) as the input to every compartment. We prove three properties of any such linear passive tree: the time integral of the response carries no direction information, selectivity vanishes at very slow and very fast speeds, and transfer is reciprocal, so the soma prefers inward motion when the tips prefer outward motion. A calibrated simulation of the exact circuit gives a tip direction selectivity index (DSI) of 0.114 at \SI{480}{mm/s}. Selectivity stays positive in all 600 simulated builds with realistic component tolerances. Using public reconstructions of a rabbit and a mouse SAC, we show that a passive cable model of the real cells gives a peak DSI of 0.17--0.20 at a dimensionless speed of 0.5--0.7. The 17-node circuit with ideal photosensors reaches 0.21. Slow cadmium sulphide photocells cut the circuit's peak by about 45\%. We also report the effect of shunting and hyperpolarising inhibition, a graded-input ``dendritic democracy'' mode, and a spiral variant that responds selectively to the sense of rotation. All results in this version are simulated; the hardware build is in progress, and measured results will replace the marked placeholders.
+\end{abstract}
+
+\begin{IEEEkeywords}
+direction selectivity, starburst amacrine cell, passive dendrites, cable theory, neuromorphic hardware, photoresistor
+\end{IEEEkeywords}
+
+\section{Introduction}
+Direction selectivity (DS) is the property of a neuron that responds more to motion in one direction than in the opposite one. It was first described in the rabbit retina by Barlow and Levick~\cite{barlow1965}. In the mammalian retina, a key part of the DS circuit is the starburst amacrine cell (SAC). Each SAC dendrite releases more transmitter for motion from the soma toward the tip (centrifugal motion) than for motion toward the soma (centripetal motion)~\cite{euler2002}. This property survives when the dendrite is isolated from the rest of the cell, so it is computed locally in each dendritic branch~\cite{euler2002,hausselt2007}.
+
+Several mechanisms contribute. They include the passive cable structure of the dendrite~\cite{rall1964,tukker2004}, voltage-gated channels~\cite{hausselt2007}, the spatial layout of excitatory inputs~\cite{vlasits2016,ding2016}, timing differences between input types~\cite{kim2014}, and inhibition between SACs~\cite{lee2006,ding2016}. Rall showed that a passive dendrite alone can make the soma prefer one order of input activation~\cite{rall1964}. Tukker, Taylor and Smith showed in a compartmental model that passive structure gives SAC tips a weak but reliable preference for centrifugal motion~\cite{tukker2004}.
+
+This paper asks a simple question with a physical answer: \emph{how much direction selectivity does the passive structure provide, with nothing else present?} We answer it with a breadboard circuit that copies the topology of an idealised SAC. Each compartment is a capacitor and a leak resistor. Neighbouring compartments are joined by axial resistors. Light reaches the circuit through one LDR per compartment, so a moving bar of light becomes a moving pattern of input current. There is no microcontroller, amplifier or logic in the signal path; an Arduino board only records voltages.
+
+Our contributions are:
+\begin{enumerate}
+\item Three exact properties of linear passive trees that bound what structure alone can do (Section~\ref{sec:theory}).
+\item A calibrated simulation of the 17-compartment circuit, including the speed and nonlinearity of real photocells, component tolerances and the analogue-to-digital converter (ADC) (Sections~\ref{sec:methods}--\ref{sec:results}).
+\item A comparison, on a common dimensionless speed axis, with passive cable models of two public SAC reconstructions~\cite{ding2016}.
+\item Experiments on inhibition, input weighting and a spiral layout that is selective for the sense of rotation.
+\end{enumerate}
+
+\section{Theory}\label{sec:theory}
+\subsection{Model}
+Let $V\in\mathbb{R}^N$ be the node voltages measured from the rest level. A passive RC tree with equal capacitors obeys
+\begin{equation}
+C\,\dot V = -G\,V + I(t),\label{eq:lin}
+\end{equation}
+where $G$ is the conductance matrix. $G$ is symmetric and positive definite: off-diagonal entries are minus the axial conductances, and each diagonal entry adds the leak conductance. Write $G=\sum_n \lambda_n \phi_n\phi_n^{\top}$ with orthonormal eigenvectors $\phi_n$. The transfer impedance from node $j$ to node $i$ is
+\begin{equation}
+Z_{ij}(\omega)=\sum_{n}\frac{\phi_n(i)\,\phi_n(j)}{\lambda_n+i\omega C}.\label{eq:Z}
+\end{equation}
+A bar moving at speed $v$ over inputs at positions $x_j$ along the direction of motion gives $I_j(t)=a_j\,f(t-x_j/v)$ for a common temporal profile $f$ and input weights $a_j$. Reversing the direction replaces $x_j$ by $-x_j$.
+
+\subsection{Three properties}
+\begin{proposition}[No DS in the integral]\label{p:int}
+For any node $i$, $\int V_i(t)\,dt=\hat f(0)\sum_j Z_{ij}(0)\,a_j$ in both directions.
+\end{proposition}
+\begin{proof}
+The integral is the zero-frequency component. At $\omega=0$ the phase factors $e^{\mp i\omega x_j/v}$ equal one.
+\end{proof}
+So a linear passive tree cannot change \emph{how much} charge reaches a node, only \emph{when} it arrives. Direction selectivity appears in the peak because inputs whose delays line up with the cable delays add at the same time. This is why we define DS on peak voltage.
+
+\begin{proposition}[Speed limits]\label{p:lim}
+The peak-based DSI tends to zero as $v\to 0$ and as $v\to\infty$.
+\end{proposition}
+\begin{proof}
+As $v\to\infty$ all delays $x_j/v$ vanish, so both directions deliver the same input. As $v\to 0$ the input changes slowly compared with every time constant $C/\lambda_n$, and the response follows the quasi-static solution $V(t)=G^{-1}I(t)$, an instantaneous function of the current input pattern. A slow scan in the null direction shows the same sequence of bar positions as the preferred scan, in reverse order. The set of input patterns, and therefore the set of voltages reached, is the same, so the peaks are equal.
+\end{proof}
+Selectivity is therefore band-pass in speed. The natural speed scale is $R/\tau$, where $R$ is the dendritic radius and $\tau$ the effective time constant. We use the dimensionless speed $v^*=v\tau/R$ to compare circuits and cells of very different size.
+
+\begin{proposition}[Reciprocity]\label{p:rec}
+$Z_{ij}=Z_{ji}$. If a sequence on one arm moving toward the tip drives the tip best, the same arm drives the soma best with the sequence moving toward the soma, whenever the arm is a uniform chain.
+\end{proposition}
+\begin{proof}
+Symmetry of $Z$ follows from~\eqref{eq:Z}. For a uniform chain, the delay from node $j$ to the tip grows with distance from the tip, so the tip is best driven when distal inputs come last. The soma sits at the other end of the same chain, so the order that aligns arrivals there is reversed.
+\end{proof}
+
+The real circuit is not exactly linear. Each LDR acts as a conductance from \SI{5}{V}, so its current $(5-V_j)/(R_{\mathrm{LDR}}+R_s)$ falls slightly as the node charges. The photocell also responds with a lag. We include both in the simulation; Propositions~\ref{p:int}--\ref{p:rec} hold approximately and give the shape of every result below.
+
+\section{Methods}\label{sec:methods}
+\subsection{Circuit}
+Fig.~\ref{fig:circuit} shows one compartment and Table~\ref{tab:params} lists the values. The tree has a soma node and four arms (east, north, west, south) of four compartments each, spaced \SI{15}{mm} apart, so the tips are \SI{60}{mm} from the centre. The rest level REST $=\SI{0.9}{V}$ comes from a \SI{1}{k\ohm}/\SI{220}{\ohm} divider. An Arduino Uno records the four tips and the soma at \SI{100}{Hz}. A CD4051 multiplexer gives access to eight inner nodes, and CD4066 analogue switches connect chosen nodes to REST (shunting inhibition) or to ground (hyperpolarising inhibition).
+
+\begin{figure}[t]
+\centering
+\begin{circuitikz}[scale=0.62,transform shape,font=\small]
+\draw (4,6.4) node[vcc]{5\,V};
+\draw (4,6.4) to[phR,l=LDR,*-] (4,4.4) to[R,l=$R_s$] (4,2.6);
+\draw (0,2.6) node[left]{tip side} to[R,l=$R_{ax}$,o-] (4,2.6) to[R,l=$R_{ax}$,-o] (8.4,2.6) node[right]{soma side};
+\draw (4,2.6) node[circ]{} node[below left]{$V_k$};
+\draw (4,2.6) -- (4,2.1) -- (2.9,2.1) to[C,l_=$C$] (2.9,0.2) -- (5.1,0.2);
+\draw (4,2.1) -- (5.1,2.1) to[R,l=$R_{leak}$] (5.1,0.2);
+\draw[line width=1.2pt] (2.4,0.2) -- (6.3,0.2) node[right]{REST};
+\end{circuitikz}\\[4pt]
+\begin{tikzpicture}[scale=0.42,font=\tiny]
+\tikzset{c/.style={circle,draw,thick,minimum size=0.42cm,inner sep=0pt}}
+\node[c,fill=black!15,minimum size=0.6cm] (S) at (0,0) {soma};
+\foreach \k in {1,...,4}{
+ \node[c] (E\k) at (\k*1.5,0) {E\k}; \node[c] (W\k) at (-\k*1.5,0) {W\k};
+ \node[c] (N\k) at (0,\k*1.1) {N\k}; \node[c] (S\k) at (0,-\k*1.1) {S\k};}
+\foreach \a in {E,W,N,S}{\draw (S)--(\a1)--(\a2)--(\a3)--(\a4);}
+\end{tikzpicture}
+\caption{Top: one compartment. Bottom: the 17-compartment tree. Lines are \SI{22}{k\ohm} axial resistors.}
+\label{fig:circuit}
+\end{figure}
+
+\begin{table}[t]
+\caption{Circuit and photocell parameters}\label{tab:params}
+\centering\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Capacitance $C$ (film) & \SI{1}{\micro F}\\
+Leak $R_{leak}$ (to REST) & \SI{100}{k\ohm}\\
+Axial $R_{ax}$ & \SI{22}{k\ohm}\\
+Series $R_s$ (LDR to node) & \SI{100}{k\ohm}\\
+REST & \SI{0.9}{V}\\
+LDR law $R=R_{10}(E/\SI{10}{lux})^{-\gamma}$ & $R_{10}=\SI{10}{k\ohm}$, $\gamma=0.7$\\
+LDR lag (light on / off) & \SI{20}{ms} / \SI{30}{ms}\\
+Illuminance (bar / background) & \SI{200}{lux} / \SI{1}{lux}\\
+Bar width; compartment spacing & \SI{15}{mm}; \SI{15}{mm}\\
+Effective $\tau=C\,(R_{leak}\parallel(R_s+R_{off}))$ & \SI{60}{ms}\\
+Length constant & 1.65 compartments\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Circuit simulation}
+We integrate the full nonlinear circuit with the explicit Euler method at a step of \SI{0.25}{ms}. Each LDR resistance follows the power law in Table~\ref{tab:params}, with a first-order lag whose time constant depends on whether light is rising or falling. A bar of the stated width crosses the \SI{5}{mm} aperture of each photocell, and the light reaching it is proportional to the covered fraction of the aperture. The response of a node is its peak voltage above the value just before the bar enters. We define
+\begin{equation}
+\DSI=\frac{P_{\mathrm{pref}}-P_{\mathrm{null}}}{P_{\mathrm{pref}}+P_{\mathrm{null}}},
+\end{equation}
+where for a tip the preferred direction is centrifugal. A positive DSI at the soma would mean the soma prefers the same direction as the tip.
+
+For tolerance studies we draw 200 builds per scenario with resistors at $\pm5\%$, film capacitors at $\pm5\%$, ceramic capacitors at $\pm20\%$ and electrolytic capacitors at $-20/+50\%$. ``Unmatched'' LDRs have $R_{10}$ spread by $\pm30\%$ and $\gamma$ by $\pm0.1$. For the ADC study we quantise to 10 bits at \SI{100}{Hz} and add one least significant bit of Gaussian noise.
+
+\subsection{Public data: real SAC morphologies}
+We use two reconstructions released with Ding et al.~\cite{ding2016} (ModelDB entry 223890): a rabbit SAC (3649 nodes, radius \SI{126.5}{\micro m}) and a mouse SAC (1177 nodes, radius \SI{100.2}{\micro m}). The mouse file leaves the soma diameter as a symbol; we set it to \SI{8}{\micro m}. We build a passive cable model with membrane resistance \SI{1e4}{\ohm\,cm^2}, axial resistivity \SI{200}{\ohm\,cm} and membrane capacitance \SI{1}{\micro F/cm^2}, so $\tau=\SI{10}{ms}$. Excitatory inputs are conductances of \SI{1}{pS/\micro m} of dendrite with a reversal potential \SI{60}{mV} above rest, driven by a bar of width $0.25R$ through a \SI{5}{ms} low-pass filter. We solve with backward Euler and a sparse direct solver, present the bar in eight directions, and compute the DSI of every tip farther than $0.6R$ from the soma using that tip's own centrifugal direction. These models test structure only; they omit active channels and inhibition on purpose.
+
+\section{Results}\label{sec:results}
+\subsection{Tips prefer centrifugal motion}
+Fig.~\ref{fig:traces} shows the east and west tips for a bar moving east and west at \SI{480}{mm/s}. Each tip responds earlier and more weakly when the bar moves inward, and later and more strongly when it moves outward. The east tip peaks at \SI{313}{mV} above rest for eastward motion and \SI{249}{mV} for westward motion, a DSI of 0.114. The four tips are identical by symmetry.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_traces.pdf}
+\caption{Simulated tip voltages for a bar crossing the card at \SI{480}{mm/s}. (a) East tip. (b) West tip. Each tip responds most when the bar moves away from the soma.}
+\label{fig:traces}
+\end{figure}
+
+\subsection{Speed tuning and reciprocity}
+Fig.~\ref{fig:dsi}(a) shows the tip DSI against bar speed. It is band-pass, as Proposition~\ref{p:lim} requires, with a peak of 0.114 near \SI{480}{mm/s} and values above 0.1 from 240 to \SI{640}{mm/s}. With only the east arm lit, the east tip DSI peaks at 0.096 while the soma DSI reaches $-0.105$: the soma prefers inward motion, as Proposition~\ref{p:rec} predicts.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_dsi.pdf}
+\caption{(a) Tip DSI against bar speed, with the 5--95th percentile band over 200 builds using ceramic capacitors and unmatched LDRs. The soma curve uses only the east arm and shows reciprocity. (b) Effect of input filters and graded input weights.}
+\label{fig:dsi}
+\end{figure}
+
+\subsection{Input filters and dendritic democracy}
+Real SAC inputs differ in kinetics along the dendrite~\cite{vlasits2016,kim2014}. We added an RC pre-filter (LDR, \SI{47}{k\ohm}, capacitor $C_f$ to REST, \SI{47}{k\ohm}, node) to each east and west input. Slow filters near the soma and fast filters near the tip ($C_f$ = 1, 0.47, 0.22 and \SI{0.1}{\micro F} from proximal to distal) raise the peak DSI to 0.134. The reverse order lowers it to 0.068. Equal filters (\SI{0.47}{\micro F}) leave it at 0.113 (Fig.~\ref{fig:dsi}(b)). Input timing that adds to the cable delay strengthens selectivity, and timing that opposes it weakens it.
+
+In a uniform tree a spot on the first compartment moves the soma by \SI{43.0}{mV}, but a spot on the tip moves it by only \SI{10.5}{mV}, a 4.1-fold spread. Grading $R_s$ as 100, 68, 47 and \SI{33}{k\ohm} from proximal to distal reduces the spread to 1.36-fold (38.6 to \SI{28.3}{mV}). This equalisation, known in cortical neurons as dendritic democracy, costs selectivity: the tip DSI falls to 0.061. Stronger distal inputs dominate the tip response at all speeds and reduce the benefit of delay alignment.
+
+\subsection{Inhibition}
+Table~\ref{tab:inhib} and Fig.~\ref{fig:inhib} compare static inhibition at \SI{480}{mm/s}, applied through the analogue switches. A shunt at E2 halves the east tip DSI (0.057) by cutting the path from proximal inputs. A hyperpolarising input at E2 has almost the same effect (0.056). A shunt at the soma lowers DSI only to 0.098 and is the only case that also lowers the west tip. A shunt at the tip itself divides both responses by about 2.2 but leaves the DSI almost unchanged (0.121): a shunt at the recording site acts as a gain control. The placement of inhibition matters more than its type.
+
+\begin{table}[t]
+\caption{Static inhibition at \SI{480}{mm/s} (east tip)}\label{tab:inhib}
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Condition & Pref. (mV) & Null (mV) & DSI\\
+\midrule
+None & 313 & 249 & 0.114\\
+Shunt at E2 & 306 & 273 & 0.057\\
+Shunt at soma & 322 & 264 & 0.098\\
+Shunt at E4 (tip) & 141 & 111 & 0.121\\
+Hyperpolarising at E2 & 336 & 300 & 0.056\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_inhib.pdf}
+\caption{Static inhibition. (a) East tip peaks. (b) East tip DSI.}
+\label{fig:inhib}
+\end{figure}
+
+\subsection{Robustness, measurement and power}
+Table~\ref{tab:tol} summarises 600 simulated builds. The DSI was positive in every build. Cheap ceramic or electrolytic capacitors and unmatched LDRs keep the mean near 0.12 but widen the spread, with a 5th percentile near 0.07. The 5--95th percentile band in Fig.~\ref{fig:dsi}(a) stays above zero at every speed.
+
+\begin{table}[t]
+\caption{Tip DSI at \SI{480}{mm/s} over 200 builds per scenario}\label{tab:tol}
+\centering\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Scenario & Mean & 5--95th pct.\\
+\midrule
+Film $C$, matched LDRs & 0.115 & 0.092--0.141\\
+Ceramic $C$, unmatched LDRs & 0.118 & 0.075--0.180\\
+Electrolytic $C$, unmatched LDRs & 0.117 & 0.071--0.185\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The Uno's ADC is adequate. A single pair of passes gives a DSI of $0.111\pm0.015$ (true value 0.114), and the mean of five pairs has a standard deviation of 0.007, so five repeats resolve differences of about 0.02.
+
+The tree draws \SI{1.39}{mW} in the dark and \SI{2.32}{mW} at peak. The REST divider draws \SI{20.5}{mW}, fifteen times more than the tree. A low-power version needs a buffered or higher-resistance reference.
+
+\subsection{Comparison with real SAC morphology}
+Fig.~\ref{fig:morph} plots the median tip DSI of the two reconstructed SACs against $v^*$ together with the circuit. The rabbit cell peaks at 0.200 and the mouse cell at 0.174, both at $v^*\approx0.5$--$0.7$. With ideal (instant, linear-in-light) photosensors, the 17-node circuit peaks at 0.209 at $v^*=1$, close to the real cells. With CdS photocells it peaks at 0.113 near $v^*=0.5$. Their lag adds a delay that does not depend on position, which blurs the alignment that creates selectivity. So the circuit is a faithful passive analogue of a SAC; its main shortfall comes from the sensor, not the topology.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_morph.pdf}
+\caption{(a, b) Public SAC reconstructions~\cite{ding2016}. (c) Median tip DSI against dimensionless speed $v^*=v\tau/R$ for passive models of the real cells (shaded: interquartile range) and for the 17-node circuit.}
+\label{fig:morph}
+\end{figure}
+
+\subsection{Rotation selectivity with a spiral layout}
+With straight arms, a bar rotating about the centre gives identical responses for clockwise and counter-clockwise rotation (rotation DSI below $10^{-3}$). If each compartment is placed \SI{20}{\degree} further around the centre than the one before, each arm becomes a spiral. Rotation in the sense of the spiral sweeps the inputs centrifugally. The rotation DSI then reaches 0.10 at a rim speed of \SI{160}{mm/s} and 0.14 at \SI{1280}{mm/s} (Fig.~\ref{fig:rot}). The same electrical tree thus becomes selective for a new stimulus feature by changing only where its inputs sit. We have not found a prior report of this and treat it as a prediction for the hardware.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_rot.pdf}
+\caption{(a) Straight and spiral input layouts. (b) Rotation DSI against rim speed at radius \SI{37.5}{mm}.}
+\label{fig:rot}
+\end{figure}
+
+\section{Hardware validation}\label{sec:hw}
+\noindent\fbox{\parbox{0.96\columnwidth}{\PH{Placeholder. This section will contain measured data only. Nothing in it is simulated, and no measured value appears elsewhere in this version.}}}
+
+\smallskip
+\emph{Protocol.} A monitor or LED bar sweeps across the card at five speeds (\SIrange{120}{960}{mm/s}) in eight directions, ten passes each. We will report tip and soma peaks, DSI with bootstrap confidence intervals, the inhibition conditions of Table~\ref{tab:inhib}, and the spiral card.
+
+\begin{table}[h]
+\caption{Measured versus simulated tip DSI \PH{to be filled}}\label{tab:hw}
+\centering\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Condition & Simulated & Measured\\
+\midrule
+Nominal, \SI{480}{mm/s} & 0.114 & \PH{--}\\
+Shunt at E2 & 0.057 & \PH{--}\\
+Graded pre-filters & 0.134 & \PH{--}\\
+Spiral, rotation DSI & 0.10--0.14 & \PH{--}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+A passive tree with no computation gives SAC tips a clear and robust preference for centrifugal motion. The size of this effect is set by the ratio of cable delay to input duration, and the exact properties in Section~\ref{sec:theory} explain its main features: selectivity lives in the timing of the peak, not in total charge; it is band-pass in speed; and the soma prefers the opposite direction to the tips. The passive DSI we find in real morphologies, 0.17--0.20, is consistent with the weak passive selectivity reported in compartmental models~\cite{tukker2004}. It is smaller than measured dendritic DS in SACs~\cite{euler2002}, which agrees with the view that channels, input placement and inhibition amplify a passive bias~\cite{hausselt2007,vlasits2016,ding2016}.
+
+The experiments with input filters and weights show two trade-offs. Input kinetics that grow faster toward the tip, as proposed for SACs~\cite{kim2014}, add to the passive effect. Weights that equalise the influence of each input reduce it. The spiral experiment shows that input geometry alone can retarget a fixed tree to a different motion feature.
+
+\emph{Limitations.} CdS photocells are slow and nonlinear; faster photodiodes with transimpedance stages would bring the circuit closer to the ideal-sensor curve. Inhibition here is static, while in the retina it is timed by the stimulus~\cite{fried2002,lee2006}. The REST divider dominates power. The morphology models are passive by design and use one common set of membrane parameters. All results in this version are simulated.
+
+\section{Conclusion}
+A 17-compartment RC tree built from photoresistors, resistors and capacitors reproduces the passive direction selectivity of starburst amacrine cell dendrites. On a common dimensionless speed axis it matches passive models of real rabbit and mouse SACs when the sensors are fast. The circuit is cheap, needs no soldering and no computation, and makes testable predictions about inhibition, input weighting and rotation selectivity.
+
+\section*{Data and code availability}
+The simulator, analysis scripts and build guide are in the project repository \PH{URL}. The SAC morphologies are from ModelDB entry 223890~\cite{ding2016}.
+
+\begin{thebibliography}{99}\small
+\bibitem{barlow1965} H.~B. Barlow and W.~R. Levick, ``The mechanism of directionally selective units in rabbit's retina,'' \emph{J. Physiol.}, vol.~178, no.~3, pp.~477--504, 1965.
+\bibitem{euler2002} T.~Euler, P.~B. Detwiler, and W.~Denk, ``Directionally selective calcium signals in dendrites of starburst amacrine cells,'' \emph{Nature}, vol.~418, pp.~845--852, 2002.
+\bibitem{hausselt2007} S.~E. Hausselt, T.~Euler, P.~B. Detwiler, and W.~Denk, ``A dendrite-autonomous mechanism for direction selectivity in retinal starburst amacrine cells,'' \emph{PLoS Biol.}, vol.~5, no.~7, e185, 2007.
+\bibitem{rall1964} W.~Rall, ``Theoretical significance of dendritic trees for neuronal input--output relations,'' in \emph{Neural Theory and Modeling}, R.~F. Reiss, Ed. Stanford, CA, USA: Stanford Univ. Press, 1964, pp.~73--97.
+\bibitem{tukker2004} J.~J. Tukker, W.~R. Taylor, and R.~G. Smith, ``Direction selectivity in a model of the starburst amacrine cell,'' \emph{Vis. Neurosci.}, vol.~21, no.~4, pp.~611--625, 2004.
+\bibitem{vlasits2016} A.~L. Vlasits \emph{et al.}, ``A role for synaptic input distribution in a dendritic computation of motion direction in the retina,'' \emph{Neuron}, vol.~89, no.~6, pp.~1317--1330, 2016.
+\bibitem{ding2016} H.~Ding, R.~G. Smith, A.~Poleg-Polsky, J.~S. Diamond, and K.~L. Briggman, ``Species-specific wiring for direction selectivity in the mammalian retina,'' \emph{Nature}, vol.~535, pp.~105--110, 2016.
+\bibitem{kim2014} J.~S. Kim \emph{et al.}, ``Space--time wiring specificity supports direction selectivity in the retina,'' \emph{Nature}, vol.~509, pp.~331--336, 2014.
+\bibitem{lee2006} S.~Lee and Z.~J. Zhou, ``The synaptic mechanism of direction selectivity in distal processes of starburst amacrine cells,'' \emph{Neuron}, vol.~51, no.~6, pp.~787--799, 2006.
+\bibitem{fried2002} S.~I. Fried, T.~A. M\"unch, and F.~S. Werblin, ``Mechanisms and circuitry underlying directional selectivity in the retina,'' \emph{Nature}, vol.~420, pp.~411--414, 2002.
+\end{thebibliography}
+
+\end{document}
